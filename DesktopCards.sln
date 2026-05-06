@@ -12,6 +12,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		stylecop.json = stylecop.json
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopCards.Assets", "DesktopCards.Assets\DesktopCards.Assets.csproj", "{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopCards.Model", "DesktopCards.Model\DesktopCards.Model.csproj", "{4C124513-5B59-4EAA-BE1F-FF948C7708FD}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DesktopCards.Tests", "DesktopCards.Tests\DesktopCards.Tests.csproj", "{49CBB7EC-7031-4DB9-9F75-FEAAA05248BC}"
@@ -24,6 +26,10 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}.Release|Any CPU.Build.0 = Release|Any CPU
 		{4C124513-5B59-4EAA-BE1F-FF948C7708FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{4C124513-5B59-4EAA-BE1F-FF948C7708FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4C124513-5B59-4EAA-BE1F-FF948C7708FD}.Release|Any CPU.ActiveCfg = Release|Any CPU

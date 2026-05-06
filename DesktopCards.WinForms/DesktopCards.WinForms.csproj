@@ -8,6 +8,7 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\DesktopCards.Assets\DesktopCards.Assets.csproj" />
     <ProjectReference Include="..\DesktopCards.Model\DesktopCards.Model.csproj" />
   </ItemGroup>
   <ItemGroup>

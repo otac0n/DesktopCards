@@ -1,0 +1,31 @@
+<Project>
+  <PropertyGroup>
+    <AssetZipLogicalName Condition=" '$(AssetZipLogicalName)' == '' ">assets.zip</AssetZipLogicalName>
+    <AssetSourceDir Condition=" '$(AssetSourceDir)' == '' ">$(MSBuildProjectDirectory)\Assets</AssetSourceDir>
+  </PropertyGroup>
+  <Target Name="_CollectAssetFiles">
+    <PropertyGroup>
+      <AssetZipPath Condition=" '$(AssetZipPath)' == '' ">$(IntermediateOutputPath)$(AssetZipLogicalName)</AssetZipPath>
+    </PropertyGroup>
+    <MakeDir Directories="$(AssetSourceDir)" Condition="!Exists('$(AssetSourceDir)')" />
+    <ItemGroup>
+      <AssetFiles Include="$(AssetSourceDir)\**\*" />
+    </ItemGroup>
+  </Target>
+  <Target Name="ZipAssets" DependsOnTargets="_CollectAssetFiles" BeforeTargets="BeforeBuild" Inputs="@(AssetFiles)" Outputs="$(AssetZipPath)">
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <Message Text="[EmbedAssets] Zipping '$(AssetSourceDir)' → '$(AssetZipPath)'" Importance="normal" />
+    <ZipDirectory SourceDirectory="$(AssetSourceDir)" DestinationFile="$(AssetZipPath)" Overwrite="true" />
+  </Target>
+  <Target Name="_RegisterAssetZip" DependsOnTargets="ZipAssets" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <EmbeddedResource Include="$(AssetZipPath)">
+        <LogicalName>$(AssetZipLogicalName)</LogicalName>
+        <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
+  <Target Name="CleanAssetZip" DependsOnTargets="_CollectAssetFiles" AfterTargets="Clean">
+    <Delete Files="$(AssetZipPath)" Condition="Exists('$(AssetZipPath)')" />
+  </Target>
+</Project>
