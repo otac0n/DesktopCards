@@ -16,6 +16,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopCards.Model", "Deskt
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DesktopCards.Tests", "DesktopCards.Tests\DesktopCards.Tests.csproj", "{49CBB7EC-7031-4DB9-9F75-FEAAA05248BC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopCards.WinForms", "DesktopCards.WinForms\DesktopCards.WinForms.csproj", "{5877560E-F6D5-46A4-B43C-FFDFF80CF3CF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,6 +32,10 @@ Global
 		{49CBB7EC-7031-4DB9-9F75-FEAAA05248BC}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{49CBB7EC-7031-4DB9-9F75-FEAAA05248BC}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{49CBB7EC-7031-4DB9-9F75-FEAAA05248BC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5877560E-F6D5-46A4-B43C-FFDFF80CF3CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5877560E-F6D5-46A4-B43C-FFDFF80CF3CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5877560E-F6D5-46A4-B43C-FFDFF80CF3CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5877560E-F6D5-46A4-B43C-FFDFF80CF3CF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

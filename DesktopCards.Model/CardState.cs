@@ -4,7 +4,7 @@ namespace DesktopCards.Model
 {
     using System;
 
-    internal class Class1
+    public class CardState
     {
     }
 }

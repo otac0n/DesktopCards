@@ -6,12 +6,12 @@ namespace DesktopCards.Tests.Model
     using NUnit.Framework;
 
     [TestFixture]
-    public class Class1Tests
+    public class CardStateTests
     {
         [Test]
         public void Who_When_What()
         {
-            var subject = new Class1();
+            var subject = new CardState();
             Assert.That(subject, Is.Not.Null);
         }
     }
