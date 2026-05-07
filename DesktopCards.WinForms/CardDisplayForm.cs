@@ -13,6 +13,7 @@
         private GameState<Point> gameState;
         private Rectangle screenExtents;
         private Point dragStart;
+        private bool readyToMove;
 
         public CardDisplayForm()
         {
@@ -62,6 +63,7 @@
             this.MouseUp += this.CardDisplayForm_MouseUp;
 
             this.FormBorderStyle = FormBorderStyle.None;
+            this.DoubleBuffered = true;
         }
 
         private void CardDisplayForm_MouseDown(object? sender, MouseEventArgs e)
@@ -150,7 +152,7 @@
 
         private void Form_Paint(object sender, PaintEventArgs e)
         {
-            void SizeFormAroundCards()
+            bool SizeFormAroundCards()
             {
                 var fullExtents = this.screenExtents;
                 var stateExtents = GetGameStateExtents(this.gameState);
@@ -166,6 +168,12 @@
 
                 if (resize)
                 {
+                    if (this.DoubleBuffered && !this.readyToMove)
+                    {
+                        // return true to clear the back buffer and invalidate again, allowing the form to move while invisible
+                        return true;
+                    }
+
                     this.Top = Math.Max(fullExtents.Top, stateExtents.Top - 200);
                     this.Left = Math.Max(fullExtents.Left, stateExtents.Left - 200);
                     var right = Math.Min(fullExtents.Right, stateExtents.Right + 200);
@@ -173,9 +181,16 @@
                     this.Width = right - this.Left;
                     this.Height = bottom - this.Top;
                 }
+
+                return false;
             }
 
-            SizeFormAroundCards();
+            if (SizeFormAroundCards())
+            {
+                this.readyToMove = true;
+                this.Invalidate();
+                return;
+            }
 
             var state = e.Graphics.Save();
             try
@@ -183,6 +198,7 @@
                 var offset = this.PointToScreen(Point.Empty);
                 e.Graphics.TranslateTransform(-offset.X, -offset.Y);
                 Renderer.Render(e.Graphics, this.gameState);
+                this.readyToMove = false;
             }
             finally
             {
