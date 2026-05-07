@@ -3,6 +3,7 @@
     using System;
     using System.Collections.Generic;
     using System.Collections.Immutable;
+    using System.Diagnostics.CodeAnalysis;
     using System.Drawing;
     using System.Globalization;
     using System.Linq;
@@ -19,7 +20,7 @@
 
         public static void Render(Graphics graphics, GameState<Point> gameState)
         {
-            foreach (var placement in gameState.Placements)
+            foreach (var placement in gameState.Placements.Concat(gameState.Held))
             {
                 switch (placement)
                 {
@@ -33,7 +34,7 @@
             }
         }
 
-        public static bool HitTest(GameState<Point> gameState, Point point, out Placement<Point>? hit)
+        public static bool HitTest(GameState<Point> gameState, Point point, [NotNullWhen(true)] out Placement<Point>? hit)
         {
             for (var i = gameState.Placements.Count - 1; i >= 0; i--)
             {
@@ -63,6 +64,16 @@
             return false;
         }
 
+        public static Rectangle GetBounds(GameState<Point> gameState, Placement<Point> placement)
+        {
+            return placement switch
+            {
+                CardPlacement<Point> card => GetBounds(card),
+                PilePlacement<Point> pile => GetBounds(pile),
+                _ => throw new NotSupportedException(),
+            };
+        }
+
         private static void Render(Graphics graphics, GameState<Point> gameState, PilePlacement<Point> pile)
         {
             var offset = GetPileOffset(pile);
@@ -86,7 +97,9 @@
             Render(ref count, pile.Pile.Cards);
         }
 
-        private static bool HitTest(PilePlacement<Point> pile, Point point)
+        private static bool HitTest(PilePlacement<Point> pile, Point point) => GetBounds(pile).Contains(point);
+
+        private static Rectangle GetBounds(PilePlacement<Point> pile)
         {
             var offset = GetPileOffset(pile);
 
@@ -98,9 +111,7 @@
             var top = Math.Min(rect.Top + (int)Math.Round(offset.Y * count), rect.Top);
             var right = Math.Max(rect.Right + (int)Math.Round(offset.X * count), rect.Right);
             var bottom = Math.Max(rect.Bottom + (int)Math.Round(offset.Y * count), rect.Bottom);
-            rect = new Rectangle(left, top, right - left, bottom - top);
-
-            return rect.Contains(point);
+            return new Rectangle(left, top, right - left, bottom - top);
         }
 
         private static void Render(Graphics graphics, GameState<Point> gameState, CardPlacement<Point> card)
@@ -108,11 +119,9 @@
             RenderCard(graphics, gameState, card.Point, card.Card);
         }
 
-        private static bool HitTest(CardPlacement<Point> card, Point point)
-        {
-            var rect = new Rectangle(card.Point, CardSize);
-            return rect.Contains(point);
-        }
+        private static bool HitTest(CardPlacement<Point> card, Point point) => GetBounds(card).Contains(point);
+
+        private static Rectangle GetBounds(CardPlacement<Point> card) => new(card.Point, CardSize);
 
         private static void RenderCard(Graphics graphics, GameState<Point> gameState, Point position, Card card)
         {
