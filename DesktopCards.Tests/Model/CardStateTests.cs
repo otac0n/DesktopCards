@@ -11,7 +11,7 @@ namespace DesktopCards.Tests.Model
         [Test]
         public void Who_When_What()
         {
-            var subject = new CardState();
+            var subject = new GameState();
             Assert.That(subject, Is.Not.Null);
         }
     }
