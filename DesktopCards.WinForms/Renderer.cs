@@ -1,0 +1,176 @@
+﻿namespace DesktopCards.WinForms
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Collections.Immutable;
+    using System.Drawing;
+    using System.Globalization;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using DesktopCards.Assets;
+    using DesktopCards.Model;
+
+    internal class Renderer
+    {
+        private static readonly Size CardSize = new(32, 32);
+
+        private static readonly Dictionary<string, Task<Bitmap>> sprites = new();
+        private static readonly AssetLoader assetLoader = new();
+
+        public static void Render(Graphics graphics, GameState<Point> gameState)
+        {
+            foreach (var placement in gameState.Placements)
+            {
+                switch (placement)
+                {
+                    case CardPlacement<Point> card:
+                        Render(graphics, gameState, card);
+                        break;
+                    case PilePlacement<Point> pile:
+                        Render(graphics, gameState, pile);
+                        break;
+                }
+            }
+        }
+
+        public static bool HitTest(GameState<Point> gameState, Point point, out Placement<Point>? hit)
+        {
+            for (var i = gameState.Placements.Count - 1; i >= 0; i--)
+            {
+                switch (gameState.Placements[i])
+                {
+                    case CardPlacement<Point> card:
+                        if (HitTest(card, point))
+                        {
+                            hit = card;
+                            return true;
+                        }
+
+                        break;
+
+                    case PilePlacement<Point> pile:
+                        if (HitTest(pile, point))
+                        {
+                            hit = pile;
+                            return true;
+                        }
+
+                        break;
+                }
+            }
+
+            hit = default;
+            return false;
+        }
+
+        private static void Render(Graphics graphics, GameState<Point> gameState, PilePlacement<Point> pile)
+        {
+            var offset = GetPileOffset(pile);
+
+            void Render(ref int count, ImmutableStack<Card> cards)
+            {
+                var rest = cards.Pop(out var card);
+                if (!rest.IsEmpty)
+                {
+                    Render(ref count, rest);
+                }
+
+                var point = pile.Point;
+                point.X += (int)Math.Round(offset.X * count);
+                point.Y += (int)Math.Round(offset.Y * count);
+                RenderCard(graphics, gameState, point, card);
+                count += 1;
+            }
+
+            var count = 0;
+            Render(ref count, pile.Pile.Cards);
+        }
+
+        private static bool HitTest(PilePlacement<Point> pile, Point point)
+        {
+            var offset = GetPileOffset(pile);
+
+            var count = pile.Pile.Cards.Count();
+
+            var rect = new Rectangle(pile.Point, CardSize);
+
+            var left = Math.Min(rect.Left + (int)Math.Round(offset.X * count), rect.Left);
+            var top = Math.Min(rect.Top + (int)Math.Round(offset.Y * count), rect.Top);
+            var right = Math.Max(rect.Right + (int)Math.Round(offset.X * count), rect.Right);
+            var bottom = Math.Max(rect.Bottom + (int)Math.Round(offset.Y * count), rect.Bottom);
+            rect = new Rectangle(left, top, right - left, bottom - top);
+
+            return rect.Contains(point);
+        }
+
+        private static void Render(Graphics graphics, GameState<Point> gameState, CardPlacement<Point> card)
+        {
+            RenderCard(graphics, gameState, card.Point, card.Card);
+        }
+
+        private static bool HitTest(CardPlacement<Point> card, Point point)
+        {
+            var rect = new Rectangle(card.Point, CardSize);
+            return rect.Contains(point);
+        }
+
+        private static void RenderCard(Graphics graphics, GameState<Point> gameState, Point position, Card card)
+        {
+            var task = GetCardAssetTask(gameState, card);
+            if (task?.IsCompletedSuccessfully == true)
+            {
+                graphics.DrawImageUnscaled(task.Result, position);
+            }
+        }
+
+        private static PointF GetPileOffset(PilePlacement<Point> pile)
+        {
+            return pile.Pile switch
+            {
+                Stack stack => stack.Direction switch
+                {
+                    Direction.Top => new(0, -8),
+                    Direction.Right => new(8, 0),
+                    Direction.Bottom => new(0, 8),
+                    Direction.Left => new(-8, 0),
+                },
+                _ => new(0, -1 / 3f),
+            };
+        }
+
+        private static Task<Bitmap> GetCardAssetTask(GameState<Point> gameState, Card card)
+        {
+            var assetName = GetCardAssetName(gameState.Decks[card.DeckId], card);
+            return sprites.TryGetValue(assetName, out var task) ? task : (sprites[assetName] = assetLoader.Load<Bitmap>(assetName, async stream => Image.FromStream(stream) as Bitmap));
+        }
+
+        private static string GetCardAssetName(Deck deck, Card card)
+        {
+            if (card.Flipped)
+            {
+                return $@"{deck.Design.Style}\back_{deck.Design.CardBack}.png";
+            }
+
+            if (card.Id < 52)
+            {
+                var rankStr = card.Rank switch
+                {
+                    1 => "A",
+                    11 => "J",
+                    12 => "Q",
+                    13 => "K",
+                    var c => c.ToString(CultureInfo.InvariantCulture),
+                };
+                var suitStr = card.Suit.ToString().ToLowerInvariant();
+                return $@"{deck.Design.Style}\{suitStr}_{rankStr}.png";
+            }
+
+            switch (card.Id - 52)
+            {
+                case 0: return $@"{deck.Design.Style}\joker_1.png";
+                case 1: return $@"{deck.Design.Style}\joker_2.png";
+                default: throw new ArgumentOutOfRangeException(nameof(card), $"Invalid card ID: {card.Id}");
+            }
+        }
+    }
+}

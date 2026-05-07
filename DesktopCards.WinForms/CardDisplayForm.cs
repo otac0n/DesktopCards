@@ -1,24 +1,22 @@
 ﻿namespace DesktopCards.WinForms
 {
     using System;
-    using System.Collections.Generic;
     using System.Collections.Immutable;
     using System.Drawing;
-    using System.Globalization;
     using System.Linq;
-    using System.Threading.Tasks;
     using System.Windows.Forms;
-    using DesktopCards.Assets;
     using DesktopCards.Model;
+    using Microsoft.Win32;
 
     public partial class CardDisplayForm : ChromaKeyForm
     {
-        private readonly AssetLoader assetLoader = new();
-        private readonly Dictionary<string, Task<Bitmap>> sprites = new();
         private readonly GameState<Point> gameState;
+        private Rectangle screenExtents;
 
         public CardDisplayForm()
         {
+            this.InitializeComponent();
+
             var decks = new Deck[]
             {
                 new()
@@ -30,158 +28,128 @@
                         CardBack = "blue",
                     },
                 },
-                new()
-                {
-                    Id = 2,
-                    Design = new()
-                    {
-                        Style = "classic",
-                        CardBack = "blue_plain",
-                    },
-                },
-                new()
-                {
-                    Id = 3,
-                    Design = new()
-                    {
-                        Style = "classic",
-                        CardBack = "red",
-                    },
-                },
-                new()
-                {
-                    Id = 4,
-                    Design = new()
-                    {
-                        Style = "classic",
-                        CardBack = "red_plain",
-                    },
-                },
             };
 
+            var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
             this.gameState = new()
             {
                 Decks = decks.ToImmutableDictionary(d => d.Id),
                 Placements = [.. decks.Select((deck, i) => (Placement<Point>)new PilePlacement<Point>
                 {
-                    Point = new(50 * (i + 1), 50),
-                    Pile = new Stack()
+                    Point = new(center.X + 50 * i, center.Y),
+                    Pile = new()
                     {
-                        Direction = Direction.Bottom,
                         Cards = Enumerable.Range(0, 54).Select(id => new Card
                         {
                             DeckId = deck.Id,
                             Id = id,
-                            //Flipped = true,
+                            Flipped = true,
                         }).Aggregate(ImmutableStack<Card>.Empty, (s, e) => s.Push(e)),
                     },
                 })],
             };
 
-            this.InitializeComponent();
+            this.screenExtents = GetScreenExtents();
+            SystemEvents.DisplaySettingsChanged += (e, a) =>
+            {
+                this.screenExtents = GetScreenExtents();
+                ////BringCardsWithinScreen();
+            };
+
+            this.MouseDown += this.CardDisplayForm_MouseDown;
+            this.MouseUp += this.CardDisplayForm_MouseUp;
+
+            this.FormBorderStyle = FormBorderStyle.None;
+        }
+
+        private void CardDisplayForm_MouseDown(object? sender, MouseEventArgs e)
+        {
+            if (Renderer.HitTest(this.gameState, this.PointToScreen(e.Location), out var hit))
+            {
+            }
+        }
+
+        private void CardDisplayForm_MouseUp(object? sender, MouseEventArgs e)
+        {
+        }
+
+        private static Rectangle GetScreenExtents()
+        {
+            var fullExtents = Screen.AllScreens.Aggregate(
+                new
+                {
+                    Min = new Point(int.MaxValue, int.MaxValue),
+                    Max = new Point(int.MinValue, int.MinValue),
+                },
+                (e, s) => new
+                {
+                    Min = new Point(Math.Min(e.Min.X, s.Bounds.Left), Math.Min(e.Min.Y, s.Bounds.Top)),
+                    Max = new Point(Math.Max(e.Max.X, s.Bounds.Right), Math.Max(e.Max.Y, s.Bounds.Bottom)),
+                });
+            return new Rectangle(fullExtents.Min, new(Point.Subtract(fullExtents.Max, new(fullExtents.Min))));
+        }
+
+        private static Rectangle GetGameStateExtents(GameState<Point> gameState)
+        {
+            var fullExtents = gameState.Placements.Aggregate(
+                new
+                {
+                    Min = new Point(int.MaxValue, int.MaxValue),
+                    Max = new Point(int.MinValue, int.MinValue),
+                },
+                (e, p) => new
+                {
+                    Min = new Point(Math.Min(e.Min.X, p.Point.X), Math.Min(e.Min.Y, p.Point.Y)),
+                    Max = new Point(Math.Max(e.Max.X, p.Point.X + 32), Math.Max(e.Max.Y, p.Point.Y + 32)),
+                });
+            return new Rectangle(fullExtents.Min, new(Point.Subtract(fullExtents.Max, new(fullExtents.Min))));
         }
 
         private void Form_Paint(object sender, PaintEventArgs e)
         {
-            Render(e.Graphics, this.gameState);
-        }
-
-        private void Render(Graphics graphics, GameState<Point> gameState)
-        {
-            foreach (var placement in this.gameState.Placements)
+            void SizeFormAroundCards()
             {
-                switch (placement)
-                {
-                    case CardPlacement<Point> card:
-                        this.Render(graphics, card);
-                        break;
-                    case PilePlacement<Point> pile:
-                        this.Render(graphics, pile);
-                        break;
-                }
-            }
-        }
+                var fullExtents = this.screenExtents;
+                var stateExtents = GetGameStateExtents(this.gameState);
 
-        private void Render(Graphics graphics, PilePlacement<Point> pile)
-        {
-            PointF offset = pile.Pile switch
-            {
-                Stack stack => stack.Direction switch
+                var resize = false;
+                if (this.Top > stateExtents.Top ||
+                    this.Left > stateExtents.Left ||
+                    this.Bottom < stateExtents.Bottom ||
+                    this.Right < stateExtents.Right)
                 {
-                    Direction.Top => new(0, -8),
-                    Direction.Right => new(8, 0),
-                    Direction.Bottom => new(0, 8),
-                    Direction.Left => new(-8, 0),
-                },
-                _ => new(0, -1 / 3f),
-            };
-
-            void Render(ref int count, ImmutableStack<Card> cards)
-            {
-                var rest = cards.Pop(out var card);
-                if (!rest.IsEmpty)
-                {
-                    Render(ref count, rest);
+                    resize = true;
                 }
 
-                var point = pile.Point;
-                point.X = (int)Math.Round(point.X + offset.X * count);
-                point.Y = (int)Math.Round(point.Y + offset.Y * count);
-                RenderCard(graphics, point, card);
-                count += 1;
-            }
-
-            var count = 0;
-            Render(ref count, pile.Pile.Cards);
-        }
-
-        private void Render(Graphics graphics, CardPlacement<Point> card)
-        {
-            RenderCard(graphics, card.Point, card.Card);
-        }
-
-        private void RenderCard(Graphics graphics, Point position, Card card)
-        {
-            var task = this.GetCardAssetTask(card);
-            if (task?.IsCompletedSuccessfully == true)
-            {
-                graphics.DrawImageUnscaled(task.Result, position);
-            }
-        }
-
-        private Task<Bitmap> GetCardAssetTask(Card card)
-        {
-            var assetName = GetCardAssetName(this.gameState.Decks[card.DeckId], card);
-            return this.sprites.TryGetValue(assetName, out var task) ? task : (this.sprites[assetName] = this.assetLoader.Load<Bitmap>(assetName, async stream => Image.FromStream(stream) as Bitmap));
-        }
-
-        static string GetCardAssetName(Deck deck, Card card)
-        {
-            if (card.Flipped)
-            {
-                return $@"{deck.Design.Style}\back_{deck.Design.CardBack}.png";
-            }
-
-            if (card.Id < 52)
-            {
-                var rankStr = card.Rank switch
+                if (resize)
                 {
-                    1 => "A",
-                    11 => "J",
-                    12 => "Q",
-                    13 => "K",
-                    var c => c.ToString(CultureInfo.InvariantCulture),
-                };
-                var suitStr = card.Suit.ToString().ToLowerInvariant();
-                return $@"{deck.Design.Style}\{suitStr}_{rankStr}.png";
+                    this.Top = Math.Max(fullExtents.Top, stateExtents.Top - 200);
+                    this.Left = Math.Max(fullExtents.Left, stateExtents.Left - 200);
+                    var right = Math.Min(fullExtents.Right, stateExtents.Right + 200);
+                    var bottom = Math.Min(fullExtents.Bottom, stateExtents.Bottom + 200);
+                    this.Width = right - this.Left;
+                    this.Height = bottom - this.Top;
+                }
             }
 
-            switch (card.Id - 52)
+            SizeFormAroundCards();
+
+            var state = e.Graphics.Save();
+            try
             {
-                case 0: return $@"{deck.Design.Style}\joker_1.png";
-                case 1: return $@"{deck.Design.Style}\joker_2.png";
-                default: throw new ArgumentOutOfRangeException(nameof(card), $"Invalid card ID: {card.Id}");
+                var offset = this.PointToScreen(Point.Empty);
+                e.Graphics.TranslateTransform(-offset.X, -offset.Y);
+                Renderer.Render(e.Graphics, this.gameState);
             }
+            finally
+            {
+                e.Graphics.Restore(state);
+            }
+
+            var rect = this.ClientRectangle;
+            rect.Width -= 1;
+            rect.Height -= 1;
+            e.Graphics.DrawRectangle(Pens.Red, rect);
         }
     }
 }
