@@ -10,8 +10,9 @@
 
     public partial class CardDisplayForm : ChromaKeyForm
     {
-        private readonly GameState<Point> gameState;
+        private GameState<Point> gameState;
         private Rectangle screenExtents;
+        private Point dragStart;
 
         public CardDisplayForm()
         {
@@ -57,6 +58,7 @@
             };
 
             this.MouseDown += this.CardDisplayForm_MouseDown;
+            this.MouseMove += this.CardDisplayForm_MouseMove;
             this.MouseUp += this.CardDisplayForm_MouseUp;
 
             this.FormBorderStyle = FormBorderStyle.None;
@@ -64,13 +66,54 @@
 
         private void CardDisplayForm_MouseDown(object? sender, MouseEventArgs e)
         {
-            if (Renderer.HitTest(this.gameState, this.PointToScreen(e.Location), out var hit))
+            if (this.gameState.Held.Count == 0)
             {
+                var point = this.PointToScreen(e.Location);
+                if (Renderer.HitTest(this.gameState, point, out var hit))
+                {
+                    this.dragStart = point;
+                    this.gameState = this.gameState with
+                    {
+                        Placements = this.gameState.Placements.Remove(hit),
+                        Held = [hit],
+                    };
+                }
+            }
+        }
+
+        private void CardDisplayForm_MouseMove(object? sender, MouseEventArgs e)
+        {
+            if (this.gameState.Held.Count > 0)
+            {
+                DragHeld(this.PointToScreen(e.Location));
             }
         }
 
         private void CardDisplayForm_MouseUp(object? sender, MouseEventArgs e)
         {
+            if (this.gameState.Held.Count > 0)
+            {
+                DragHeld(this.PointToScreen(e.Location));
+                this.gameState = this.gameState with
+                {
+                    Placements = this.gameState.Placements.AddRange(this.gameState.Held),
+                    Held = [],
+                };
+            }
+        }
+
+        private void DragHeld(Point point)
+        {
+            if (this.gameState.Held.Count > 0)
+            {
+                var delta = new Size(Point.Subtract(point, new(this.dragStart)));
+                this.dragStart = point;
+                this.gameState = this.gameState with
+                {
+                    Held = [.. this.gameState.Held.Select(p => p with { Point = p.Point + delta })],
+                };
+                this.Invalidate();
+            }
         }
 
         private static Rectangle GetScreenExtents()
@@ -91,7 +134,7 @@
 
         private static Rectangle GetGameStateExtents(GameState<Point> gameState)
         {
-            var fullExtents = gameState.Placements.Aggregate(
+            var fullExtents = gameState.Placements.Concat(gameState.Held).Aggregate(
                 new
                 {
                     Min = new Point(int.MaxValue, int.MaxValue),

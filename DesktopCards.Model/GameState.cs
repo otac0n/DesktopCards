@@ -9,5 +9,7 @@ namespace DesktopCards.Model
         public required ImmutableDictionary<int, Deck> Decks { get; init; }
 
         public required ImmutableList<Placement<TPoint>> Placements { get; init; } = [];
+
+        public ImmutableList<Placement<TPoint>> Held { get; init; } = [];
     }
 }
