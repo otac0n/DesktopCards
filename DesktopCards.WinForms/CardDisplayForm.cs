@@ -87,7 +87,7 @@
         {
             if (this.gameState.Held.Count > 0)
             {
-                DragHeld(this.PointToScreen(e.Location));
+                this.DragHeld(this.PointToScreen(e.Location));
             }
         }
 
@@ -95,7 +95,7 @@
         {
             if (this.gameState.Held.Count > 0)
             {
-                DragHeld(this.PointToScreen(e.Location));
+                this.DragHeld(this.PointToScreen(e.Location));
                 this.gameState = this.gameState with
                 {
                     Placements = this.gameState.Placements.AddRange(this.gameState.Held),
@@ -136,16 +136,16 @@
 
         private static Rectangle GetGameStateExtents(GameState<Point> gameState)
         {
-            var fullExtents = gameState.Placements.Concat(gameState.Held).Aggregate(
+            var fullExtents = gameState.Placements.Concat(gameState.Held).Select(e => Renderer.GetBounds(gameState, e)).Aggregate(
                 new
                 {
                     Min = new Point(int.MaxValue, int.MaxValue),
                     Max = new Point(int.MinValue, int.MinValue),
                 },
-                (e, p) => new
+                (e, b) => new
                 {
-                    Min = new Point(Math.Min(e.Min.X, p.Point.X), Math.Min(e.Min.Y, p.Point.Y)),
-                    Max = new Point(Math.Max(e.Max.X, p.Point.X + 32), Math.Max(e.Max.Y, p.Point.Y + 32)),
+                    Min = new Point(Math.Min(e.Min.X, b.Left), Math.Min(e.Min.Y, b.Top)),
+                    Max = new Point(Math.Max(e.Max.X, b.Right), Math.Max(e.Max.Y, b.Bottom)),
                 });
             return new Rectangle(fullExtents.Min, new(Point.Subtract(fullExtents.Max, new(fullExtents.Min))));
         }
@@ -156,6 +156,7 @@
             {
                 var fullExtents = this.screenExtents;
                 var stateExtents = GetGameStateExtents(this.gameState);
+                stateExtents.Intersect(fullExtents); // TODO: We can move things back on screen if they aren't in hand.
 
                 var resize = false;
                 if (this.Top > stateExtents.Top ||
