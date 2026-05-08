@@ -114,6 +114,48 @@
             return new Rectangle(left, top, right - left, bottom - top);
         }
 
+        public static bool HitTest(PilePlacement<Point> pile, Point point, out int index)
+        {
+            var offset = GetPileOffset(pile);
+
+            var count = pile.Pile.Cards.Count();
+
+            var rect = new Rectangle(pile.Point, CardSize);
+
+            var left = Math.Min(rect.Left + (int)Math.Round(offset.X * count), rect.Left);
+            var top = Math.Min(rect.Top + (int)Math.Round(offset.Y * count), rect.Top);
+            var right = Math.Max(rect.Right + (int)Math.Round(offset.X * count), rect.Right);
+            var bottom = Math.Max(rect.Bottom + (int)Math.Round(offset.Y * count), rect.Bottom);
+            rect = new Rectangle(left, top, right - left, bottom - top);
+            if (rect.Contains(point))
+            {
+                float relPos;
+                float magnitude;
+
+                if (offset.Y != 0)
+                {
+                    magnitude = MathF.Abs(offset.Y);
+                    relPos = offset.Y > 0
+                        ? point.Y - pile.Point.Y
+                        : pile.Point.Y + CardSize.Height - 1 - point.Y;
+                }
+                else
+                {
+                    magnitude = MathF.Abs(offset.X);
+                    relPos = offset.X > 0
+                        ? point.X - pile.Point.X
+                        : pile.Point.X + CardSize.Width - 1 - point.X;
+                }
+
+                var k = Math.Clamp((int)MathF.Floor(relPos / magnitude), 0, count - 1);
+                index = (count - 1) - k;
+                return true;
+            }
+
+            index = -1;
+            return false;
+        }
+
         private static void Render(Graphics graphics, GameState<Point> gameState, CardPlacement<Point> card)
         {
             RenderCard(graphics, gameState, card.Point, card.Card);

@@ -2,6 +2,7 @@
 {
     using System;
     using System.Collections.Immutable;
+    using System.Diagnostics;
     using System.Drawing;
     using System.Linq;
     using System.Windows.Forms;
@@ -68,17 +69,71 @@
 
         private void CardDisplayForm_MouseDown(object? sender, MouseEventArgs e)
         {
-            if (this.gameState.Held.Count == 0)
+            if (e.Button == MouseButtons.Left && this.gameState.Held.Count == 0)
             {
                 var point = this.PointToScreen(e.Location);
                 if (Renderer.HitTest(this.gameState, point, out var hit))
                 {
                     this.dragStart = point;
+                    if (hit is PilePlacement<Point> pile && Renderer.HitTest(pile, point, out var index))
+                    {
+                        if (pile.Pile is Stack)
+                        {
+                        }
+                        else if (index == 0)
+                        {
+                            var cards = pile.Pile.Cards.Pop(out var top);
+
+                            this.gameState = this.gameState with
+                            {
+                                Placements = this.gameState.Placements.Replace(hit, cards.Count() > 1 ? pile with { Pile = pile.Pile with { Cards = cards } } : new CardPlacement<Point> { Card = cards.Peek(), Point = pile.Point }),
+                                Held = [new CardPlacement<Point> { Card = top, Point = point - Renderer.CardSize / 2 }],
+                            };
+                            return;
+                        }
+                    }
+
                     this.gameState = this.gameState with
                     {
                         Placements = this.gameState.Placements.Remove(hit),
                         Held = [hit],
                     };
+                }
+            }
+            else if (e.Button == MouseButtons.Right && this.gameState.Held.Count == 0)
+            {
+                var point = this.PointToScreen(e.Location);
+                if (Renderer.HitTest(this.gameState, point, out var hit))
+                {
+                    switch (hit)
+                    {
+                        case CardPlacement<Point> card:
+                            this.gameState = this.gameState with
+                            {
+                                Placements = this.gameState.Placements.Remove(hit).Add(card with { Card = card.Card with { Flipped = !card.Card.Flipped } }),
+                            };
+                            this.Invalidate(this.RectangleToClient(Renderer.GetBounds(this.gameState, hit)));
+                            break;
+                    }
+                }
+            }
+            else if (e.Button == MouseButtons.Right && this.gameState.Held.Count == 1)
+            {
+                switch (this.gameState.Held[0])
+                {
+                    case CardPlacement<Point> card:
+                        this.gameState = this.gameState with
+                        {
+                            Held = [card with { Card = card.Card with { Flipped = !card.Card.Flipped } }],
+                        };
+                        break;
+
+                    case PilePlacement<Point> pile when pile.Pile is not Stack:
+                        this.gameState = this.gameState with
+                        {
+                            Held = [pile with { Pile = pile.Pile with { Cards = pile.Pile.Cards.Select(c => c with { Flipped = !c.Flipped }).Aggregate(ImmutableStack<Card>.Empty, (s, c) => s.Push(c)) } }],
+                        };
+                        break;
                 }
             }
         }
@@ -93,7 +148,7 @@
 
         private void CardDisplayForm_MouseUp(object? sender, MouseEventArgs e)
         {
-            if (this.gameState.Held.Count > 0)
+            if (e.Button == MouseButtons.Left && this.gameState.Held.Count > 0)
             {
                 this.DragHeld(this.PointToScreen(e.Location));
                 this.gameState = this.gameState with
@@ -206,10 +261,12 @@
                 e.Graphics.Restore(state);
             }
 
+#if DEBUG
             var rect = this.ClientRectangle;
             rect.Width -= 1;
             rect.Height -= 1;
             e.Graphics.DrawRectangle(Pens.Red, rect);
+#endif
         }
     }
 }
