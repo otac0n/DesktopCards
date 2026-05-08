@@ -155,6 +155,7 @@
                     Placements = this.gameState.Placements.AddRange(this.gameState.Held),
                     Held = [],
                 };
+                this.Capture = false;
             }
         }
 
@@ -168,6 +169,7 @@
                 {
                     Held = [.. this.gameState.Held.Select(p => p with { Point = p.Point + delta })],
                 };
+                this.Capture = true;
                 this.Invalidate();
             }
         }
