@@ -186,12 +186,12 @@
             {
                 Stack stack => stack.Direction switch
                 {
-                    Direction.Top => new(0, -8),
-                    Direction.Right => new(8, 0),
-                    Direction.Bottom => new(0, 8),
-                    Direction.Left => new(-8, 0),
+                    Direction.Top => new(0, -8 * Scale),
+                    Direction.Right => new(8 * Scale, 0),
+                    Direction.Bottom => new(0, 8 * Scale),
+                    Direction.Left => new(-8 * Scale, 0),
                 },
-                _ => new(0, -1 / 3f),
+                _ => new(0, -Scale / 3f),
             };
         }
 
