@@ -36,19 +36,7 @@
             this.gameState = new()
             {
                 Decks = decks.ToImmutableDictionary(d => d.Id),
-                Placements = [.. decks.Select((deck, i) => (Placement<Point>)new PilePlacement<Point>
-                {
-                    Point = new(center.X + 50 * i, center.Y),
-                    Pile = new()
-                    {
-                        Cards = Enumerable.Range(0, 54).Select(id => new Card
-                        {
-                            DeckId = deck.Id,
-                            Id = id,
-                            Flipped = true,
-                        }).Aggregate(ImmutableStack<Card>.Empty, (s, e) => s.Push(e)),
-                    },
-                })],
+                Placements = [.. decks.SelectMany((deck, i) => Games.BasicDeck(deck, center))],
             };
 
             this.screenExtents = GetScreenExtents();
