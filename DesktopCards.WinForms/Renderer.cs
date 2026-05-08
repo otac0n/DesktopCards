@@ -5,6 +5,7 @@
     using System.Collections.Immutable;
     using System.Diagnostics.CodeAnalysis;
     using System.Drawing;
+    using System.Drawing.Drawing2D;
     using System.Globalization;
     using System.Linq;
     using System.Threading.Tasks;
@@ -13,13 +14,18 @@
 
     internal class Renderer
     {
-        private static readonly Size CardSize = new(32, 32);
+        private const int Scale = 2;
+        public static readonly Size CardSize = new(24 * Scale, 32 * Scale);
 
         private static readonly Dictionary<string, Task<Bitmap>> sprites = new();
         private static readonly AssetLoader assetLoader = new();
 
         public static void Render(Graphics graphics, GameState<Point> gameState)
         {
+            graphics.CompositingQuality = CompositingQuality.HighSpeed;
+            graphics.PixelOffsetMode = PixelOffsetMode.HighSpeed;
+            graphics.SmoothingMode = SmoothingMode.HighSpeed;
+            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
             foreach (var placement in gameState.Placements.Concat(gameState.Held))
             {
                 switch (placement)
@@ -170,7 +176,7 @@
             var task = GetCardAssetTask(gameState, card);
             if (task?.IsCompletedSuccessfully == true)
             {
-                graphics.DrawImageUnscaled(task.Result, position);
+                graphics.DrawImage(task.Result, new Rectangle(position, CardSize));
             }
         }
 
