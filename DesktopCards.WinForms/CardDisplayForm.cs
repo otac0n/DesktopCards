@@ -149,13 +149,56 @@
         {
             if (e.Button == MouseButtons.Left && this.gameState.Held.Count > 0)
             {
-                this.DragHeld(this.PointToScreen(e.Location));
+                var point = this.PointToScreen(e.Location);
+                this.DragHeld(point);
+                this.Capture = false;
+
+                if (this.gameState.Held.Count == 1 && Renderer.HitTest(this.gameState, point, out var hit))
+                {
+                    switch (hit)
+                    {
+                        case CardPlacement<Point> card:
+                            switch (this.gameState.Held[0])
+                            {
+                                case CardPlacement<Point> heldCard:
+                                    this.gameState = this.gameState with
+                                    {
+                                        Placements = this.gameState.Placements.Replace(hit, new PilePlacement<Point> { Point = card.Point, Pile = new Pile { Cards = [card.Card, heldCard.Card] } }),
+                                        Held = [],
+                                    };
+                                    return;
+                            }
+
+                            break;
+
+                        case PilePlacement<Point> pile when pile.Pile is not Stack:
+                            switch (this.gameState.Held[0])
+                            {
+                                case CardPlacement<Point> heldCard:
+                                    this.gameState = this.gameState with
+                                    {
+                                        Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = pile.Pile.Cards.Push(heldCard.Card) } }),
+                                        Held = [],
+                                    };
+                                    return;
+                                case PilePlacement<Point> heldPile:
+                                    this.gameState = this.gameState with
+                                    {
+                                        Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = heldPile.Pile.Cards.Reverse().Aggregate(pile.Pile.Cards, (p, c) => p.Push(c)) } }),
+                                        Held = [],
+                                    };
+                                    return;
+                            }
+
+                            break;
+                    }
+                }
+
                 this.gameState = this.gameState with
                 {
                     Placements = this.gameState.Placements.AddRange(this.gameState.Held),
                     Held = [],
                 };
-                this.Capture = false;
             }
         }
 
