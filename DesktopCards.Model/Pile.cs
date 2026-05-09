@@ -4,6 +4,6 @@
 
     public record class Pile
     {
-        public ImmutableStack<Card> Cards { get; init; } = [];
+        public ImmutableList<Card> Cards { get; init; } = [];
     }
 }

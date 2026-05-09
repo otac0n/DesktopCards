@@ -84,23 +84,13 @@
         {
             var offset = GetPileOffset(pile);
 
-            void Render(ref int count, ImmutableStack<Card> cards)
+            for (var i = 0; i < pile.Pile.Cards.Count; i++)
             {
-                var rest = cards.Pop(out var card);
-                if (!rest.IsEmpty)
-                {
-                    Render(ref count, rest);
-                }
-
                 var point = pile.Point;
-                point.X += (int)Math.Round(offset.X * count);
-                point.Y += (int)Math.Round(offset.Y * count);
-                RenderCard(graphics, gameState, point, card);
-                count += 1;
+                point.X += (int)Math.Round(offset.X * i);
+                point.Y += (int)Math.Round(offset.Y * i);
+                RenderCard(graphics, gameState, point, pile.Pile.Cards[i]);
             }
-
-            var count = 0;
-            Render(ref count, pile.Pile.Cards);
         }
 
         private static bool HitTest(PilePlacement<Point> pile, Point point) => GetBounds(pile).Contains(point);
@@ -109,7 +99,7 @@
         {
             var offset = GetPileOffset(pile);
 
-            var count = pile.Pile.Cards.Count();
+            var count = pile.Pile.Cards.Count;
 
             var rect = new Rectangle(pile.Point, CardSize);
 
@@ -124,7 +114,7 @@
         {
             var offset = GetPileOffset(pile);
 
-            var count = pile.Pile.Cards.Count();
+            var count = pile.Pile.Cards.Count;
 
             var rect = new Rectangle(pile.Point, CardSize);
 
@@ -154,7 +144,7 @@
                 }
 
                 var k = Math.Clamp((int)MathF.Floor(relPos / magnitude), 0, count - 1);
-                index = (count - 1) - k;
+                index = k;
                 return true;
             }
 

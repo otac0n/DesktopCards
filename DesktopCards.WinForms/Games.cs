@@ -17,12 +17,12 @@
                     Point = new(center.X - Renderer.CardSize.Width / 2, center.Y - Renderer.CardSize.Height / 2),
                     Pile = new()
                     {
-                        Cards = Enumerable.Range(0, includeJokers ? 54 : 52).Select(id => new Card
+                        Cards = [.. Enumerable.Range(0, includeJokers ? 54 : 52).Select(id => new Card
                         {
                             DeckId = deck.Id,
                             Id = id,
                             Flipped = true,
-                        }).Aggregate(ImmutableStack<Card>.Empty, (s, e) => s.Push(e)),
+                        })],
                     },
                 }
             ];
@@ -45,10 +45,10 @@
                 .Select(id => new Card { DeckId = deck.Id, Id = id })
                 .Shuffle();
 
-            ImmutableStack<Card>[] piles = [[], [], [], [], [], [], [], []];
+            ImmutableList<Card>[] piles = [[], [], [], [], [], [], [], []];
             for (var i = 0; i < shuffled.Count; i++)
             {
-                piles[i % piles.Length] = piles[i % piles.Length].Push(shuffled[i]);
+                piles[i % piles.Length] = piles[i % piles.Length].Add(shuffled[i]);
             }
 
             var cardW = Renderer.CardSize.Width;
@@ -72,13 +72,13 @@
                 .Select(id => new Card { DeckId = deck.Id, Id = id, Flipped = true })
                 .Shuffle();
 
-            ImmutableStack<Card>[] piles = [[], [], [], [], [], [], []];
+            ImmutableList<Card>[] piles = [[], [], [], [], [], [], []];
             for (var p = 0; p < piles.Length; p++)
             {
                 for (var i = 0; i <= p; i++)
                 {
                     var card = shuffled[^1];
-                    piles[p] = piles[p].Push(i == p ? card with { Flipped = false } : card);
+                    piles[p] = piles[p].Add(i == p ? card with { Flipped = false } : card);
                     shuffled.RemoveAt(shuffled.Count - 1);
                 }
             }
@@ -110,7 +110,7 @@
             yield return new PilePlacement<Point>
             {
                 Point = new(leftX, upperRow),
-                Pile = new Pile { Cards = shuffled.Aggregate(ImmutableStack<Card>.Empty, (s, c) => s.Push(c)) },
+                Pile = new Pile { Cards = [.. shuffled] },
             };
         }
 
@@ -155,7 +155,7 @@
             yield return new PilePlacement<Point>
             {
                 Point = new(center.X - (2 * strideX - gapXY) / 2, bottomRow),
-                Pile = new Pile { Cards = shuffled.Aggregate(ImmutableStack<Card>.Empty, (s, c) => s.Push(c with { Flipped = true })) },
+                Pile = new Pile { Cards = [.. shuffled.Select(c => c with { Flipped = true })] },
             };
         }
 
@@ -167,10 +167,10 @@
                 .Select(id => new Card { DeckId = id < 52 ? deck1.Id : deck2.Id, Id = id % 52, Flipped = true })
                 .Shuffle();
 
-            ImmutableStack<Card>[] piles = [[], [], [], [], [], [], [], [], [], []];
+            ImmutableList<Card>[] piles = [[], [], [], [], [], [], [], [], [], []];
             for (var i = 0; i < 54; i++)
             {
-                piles[i % piles.Length] = piles[i % piles.Length].Push(shuffled[^1]);
+                piles[i % piles.Length] = piles[i % piles.Length].Add(shuffled[^1]);
                 shuffled.RemoveAt(shuffled.Count - 1);
             }
 
@@ -181,17 +181,18 @@
 
             for (var p = 0; p < piles.Length; p++)
             {
+                var ix = piles[p].Count - 1;
                 yield return new PilePlacement<Point>
                 {
                     Point = new(leftX + p * stride, center.Y),
-                    Pile = new Stack { Cards = piles[p].Pop(out var last).Push(last with { Flipped = false }), Direction = Direction.Bottom },
+                    Pile = new Stack { Cards = piles[p].SetItem(ix, piles[p][^1] with { Flipped = false }), Direction = Direction.Bottom },
                 };
             }
 
             yield return new PilePlacement<Point>
             {
                 Point = new(leftX, center.Y - Renderer.CardSize.Height - gapXY),
-                Pile = new Pile { Cards = shuffled.Aggregate(ImmutableStack<Card>.Empty, (s, c) => s.Push(c)) },
+                Pile = new Pile { Cards = [.. shuffled] },
             };
         }
 
@@ -209,8 +210,7 @@
             var leftX = center.X - (7 * stride - gapXY) / 2;
             for (var col = 0; col < 7; col++)
             {
-                var cards = shuffled.Skip(col * 5).Take(5)
-                    .Aggregate(ImmutableStack<Card>.Empty, (s, c) => s.Push(c));
+                var cards = shuffled.Skip(col * 5).Take(5).ToImmutableList();
 
                 yield return new PilePlacement<Point>
                 {
@@ -225,14 +225,10 @@
                 Card = shuffled[35],
             };
 
-            var stock = shuffled.Skip(36)
-                .Select(c => c with { Flipped = true })
-                .Aggregate(ImmutableStack<Card>.Empty, (s, c) => s.Push(c));
-
             yield return new PilePlacement<Point>
             {
                 Point = new(center.X - (2 * stride - gapXY) / 2, center.Y),
-                Pile = new Pile { Cards = stock },
+                Pile = new Pile { Cards = [.. shuffled.Skip(36).Select(c => c with { Flipped = true })] },
             };
         }
     }
