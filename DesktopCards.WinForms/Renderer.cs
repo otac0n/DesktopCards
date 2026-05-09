@@ -2,7 +2,6 @@
 {
     using System;
     using System.Collections.Generic;
-    using System.Collections.Immutable;
     using System.Diagnostics.CodeAnalysis;
     using System.Drawing;
     using System.Drawing.Drawing2D;
@@ -67,6 +66,38 @@
             }
 
             hit = default;
+            return false;
+        }
+
+        public static bool HitTest(GameState<Point> gameState, Point point, [NotNullWhen(true)] out Placement<Point>? hit, out int index)
+        {
+            for (var i = gameState.Placements.Count - 1; i >= 0; i--)
+            {
+                switch (gameState.Placements[i])
+                {
+                    case CardPlacement<Point> card:
+                        if (HitTest(card, point))
+                        {
+                            hit = card;
+                            index = -1;
+                            return true;
+                        }
+
+                        break;
+
+                    case PilePlacement<Point> pile:
+                        if (HitTest(pile, point, out index))
+                        {
+                            hit = pile;
+                            return true;
+                        }
+
+                        break;
+                }
+            }
+
+            hit = default;
+            index = -1;
             return false;
         }
 

@@ -59,12 +59,11 @@
             if (e.Button == MouseButtons.Left && this.gameState.Held.Count == 0)
             {
                 var point = this.PointToScreen(e.Location);
-                if (Renderer.HitTest(this.gameState, point, out var hit))
+                if (Renderer.HitTest(this.gameState, point, out var hit, out var index))
                 {
                     this.dragStart = point;
                     if (hit is PilePlacement<Point> pile)
                     {
-                        Renderer.HitTest(pile, point, out var index);
                         if (pile.Pile is Stack stack)
                         {
                             if (index > 0)
@@ -112,7 +111,7 @@
             else if (e.Button == MouseButtons.Right && this.gameState.Held.Count == 0)
             {
                 var point = this.PointToScreen(e.Location);
-                if (Renderer.HitTest(this.gameState, point, out var hit))
+                if (Renderer.HitTest(this.gameState, point, out var hit, out var index))
                 {
                     switch (hit)
                     {
@@ -125,7 +124,6 @@
                             break;
 
                         case PilePlacement<Point> pile:
-                            Renderer.HitTest(pile, point, out var index);
                             if (pile.Pile is Stack stack)
                             {
 
