@@ -64,8 +64,27 @@
                     this.dragStart = point;
                     if (hit is PilePlacement<Point> pile && Renderer.HitTest(pile, point, out var index))
                     {
-                        if (pile.Pile is Stack)
+                        if (pile.Pile is Stack stack)
                         {
+                            if (index > 0)
+                            {
+                                var cards = stack.Cards.RemoveRange(index, stack.Cards.Count - index);
+                                var held = stack.Cards.RemoveRange(0, index);
+
+                                this.gameState = this.gameState with
+                                {
+                                    Placements = this.gameState.Placements.Replace(hit, cards.Count > 1
+                                        ? pile with { Pile = stack with { Cards = cards } }
+                                        : new CardPlacement<Point> { Card = cards[0], Point = pile.Point }),
+                                    Held = [
+                                        held.Count > 1
+                                            ? new PilePlacement<Point> { Pile = new Stack { Direction = stack.Direction, Cards = held }, Point = new(point.X - Renderer.CardSize.Width / 2, point.Y - Renderer.CardSize.Height / 8) }
+                                            : new CardPlacement<Point> { Card = held[0], Point = point - Renderer.CardSize / 2 }
+                                    ],
+                                };
+                                this.Invalidate();
+                                return;
+                            }
                         }
                         else if (index == pile.Pile.Cards.Count - 1)
                         {
@@ -157,11 +176,46 @@
                                         Held = [],
                                     };
                                     return;
+
+                                case PilePlacement<Point> heldPile:
+                                    this.gameState = this.gameState with
+                                    {
+                                        Placements = this.gameState.Placements.Replace(hit, heldPile with { Point = card.Point, Pile = heldPile.Pile with { Cards = heldPile.Pile.Cards.Insert(0, card.Card) } }),
+                                        Held = [],
+                                    };
+                                    return;
                             }
 
                             break;
 
-                        case PilePlacement<Point> pile when pile.Pile is not Stack:
+                        case PilePlacement<Point> pile when pile.Pile is Stack stack:
+                            switch (this.gameState.Held[0])
+                            {
+                                case CardPlacement<Point> heldCard:
+                                    this.gameState = this.gameState with
+                                    {
+                                        Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, heldCard.Card] } }),
+                                        Held = [],
+                                    };
+                                    return;
+
+                                case PilePlacement<Point> heldPile when heldPile.Pile is Stack heldStack:
+                                    if (stack.Direction == heldStack.Direction)
+                                    {
+                                        this.gameState = this.gameState with
+                                        {
+                                            Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, .. heldPile.Pile.Cards] } }),
+                                            Held = [],
+                                        };
+                                        return;
+                                    }
+
+                                    break;
+                            }
+
+                            break;
+
+                        case PilePlacement<Point> pile:
                             switch (this.gameState.Held[0])
                             {
                                 case CardPlacement<Point> heldCard:
