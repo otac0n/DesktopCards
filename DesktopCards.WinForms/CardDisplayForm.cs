@@ -62,8 +62,9 @@
                 if (Renderer.HitTest(this.gameState, point, out var hit))
                 {
                     this.dragStart = point;
-                    if (hit is PilePlacement<Point> pile && Renderer.HitTest(pile, point, out var index))
+                    if (hit is PilePlacement<Point> pile)
                     {
+                        Renderer.HitTest(pile, point, out var index);
                         if (pile.Pile is Stack stack)
                         {
                             if (index > 0)
@@ -122,6 +123,28 @@
                             };
                             this.Invalidate(this.RectangleToClient(Renderer.GetBounds(this.gameState, hit)));
                             break;
+
+                        case PilePlacement<Point> pile:
+                            Renderer.HitTest(pile, point, out var index);
+                            if (pile.Pile is Stack stack)
+                            {
+
+                                this.gameState = this.gameState with
+                                {
+                                    Placements = this.gameState.Placements.Remove(hit).Add(pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards.Select((c, i) => i >= index ? c with { Flipped = !c.Flipped } : c)] } }),
+                                };
+                                this.Invalidate(this.RectangleToClient(Renderer.GetBounds(this.gameState, hit)));
+                            }
+                            else if (index == pile.Pile.Cards.Count - 1)
+                            {
+                                this.gameState = this.gameState with
+                                {
+                                    Placements = this.gameState.Placements.Remove(hit).Add(pile with { Pile = pile.Pile with { Cards = pile.Pile.Cards.SetItem(pile.Pile.Cards.Count - 1, pile.Pile.Cards[^1] with { Flipped = !pile.Pile.Cards[^1].Flipped }) } }),
+                                };
+                                this.Invalidate(this.RectangleToClient(Renderer.GetBounds(this.gameState, hit)));
+                            }
+
+                            break;
                     }
                 }
             }
@@ -136,10 +159,10 @@
                         };
                         break;
 
-                    case PilePlacement<Point> pile when pile.Pile is not Stack:
+                    case PilePlacement<Point> pile:
                         this.gameState = this.gameState with
                         {
-                            Held = [pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards.Select(c => c with { Flipped = !c.Flipped })] } }],
+                            Held = [pile with { Pile = pile.Pile with { Cards = [.. (pile.Pile is Stack ? pile.Pile.Cards : pile.Pile.Cards.Reverse()).Select(c => c with { Flipped = !c.Flipped })] } }],
                         };
                         break;
                 }
@@ -343,6 +366,19 @@
                 var offset = this.PointToScreen(Point.Empty);
                 e.Graphics.TranslateTransform(-offset.X, -offset.Y);
                 Renderer.Render(e.Graphics, this.gameState);
+
+#if DEBUG
+                foreach (var placement in this.gameState.Placements)
+                {
+                    var r = Renderer.GetBounds(this.gameState, placement);
+                    r.X -= 1;
+                    r.Y -= 1;
+                    r.Width += 1;
+                    r.Height += 1;
+                    e.Graphics.DrawRectangle(Pens.White, r);
+                }
+#endif
+
                 this.readyToMove = false;
             }
             finally

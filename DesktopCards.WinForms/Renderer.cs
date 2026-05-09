@@ -99,14 +99,14 @@
         {
             var offset = GetPileOffset(pile);
 
-            var count = pile.Pile.Cards.Count;
+            var last = pile.Pile.Cards.Count - 1;
 
             var rect = new Rectangle(pile.Point, CardSize);
 
-            var left = Math.Min(rect.Left + (int)Math.Round(offset.X * count), rect.Left);
-            var top = Math.Min(rect.Top + (int)Math.Round(offset.Y * count), rect.Top);
-            var right = Math.Max(rect.Right + (int)Math.Round(offset.X * count), rect.Right);
-            var bottom = Math.Max(rect.Bottom + (int)Math.Round(offset.Y * count), rect.Bottom);
+            var left = Math.Min(rect.Left + (int)Math.Round(offset.X * last), rect.Left);
+            var top = Math.Min(rect.Top + (int)Math.Round(offset.Y * last), rect.Top);
+            var right = Math.Max(rect.Right + (int)Math.Round(offset.X * last), rect.Right);
+            var bottom = Math.Max(rect.Bottom + (int)Math.Round(offset.Y * last), rect.Bottom);
             return new Rectangle(left, top, right - left, bottom - top);
         }
 
@@ -114,14 +114,14 @@
         {
             var offset = GetPileOffset(pile);
 
-            var count = pile.Pile.Cards.Count;
+            var last = pile.Pile.Cards.Count - 1;
 
             var rect = new Rectangle(pile.Point, CardSize);
 
-            var left = Math.Min(rect.Left + (int)Math.Round(offset.X * count), rect.Left);
-            var top = Math.Min(rect.Top + (int)Math.Round(offset.Y * count), rect.Top);
-            var right = Math.Max(rect.Right + (int)Math.Round(offset.X * count), rect.Right);
-            var bottom = Math.Max(rect.Bottom + (int)Math.Round(offset.Y * count), rect.Bottom);
+            var left = Math.Min(rect.Left + (int)Math.Round(offset.X * last), rect.Left);
+            var top = Math.Min(rect.Top + (int)Math.Round(offset.Y * last), rect.Top);
+            var right = Math.Max(rect.Right + (int)Math.Round(offset.X * last), rect.Right);
+            var bottom = Math.Max(rect.Bottom + (int)Math.Round(offset.Y * last), rect.Bottom);
             rect = new Rectangle(left, top, right - left, bottom - top);
             if (rect.Contains(point))
             {
@@ -143,7 +143,7 @@
                         : pile.Point.X + CardSize.Width - 1 - point.X;
                 }
 
-                var k = Math.Clamp((int)MathF.Floor(relPos / magnitude), 0, count - 1);
+                var k = Math.Clamp((int)MathF.Floor(relPos / magnitude), 0, last);
                 index = k;
                 return true;
             }
