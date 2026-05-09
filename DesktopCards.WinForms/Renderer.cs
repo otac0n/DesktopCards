@@ -186,12 +186,12 @@
             {
                 Stack stack => stack.Direction switch
                 {
-                    Direction.Top => new(0, -8 * Scale),
-                    Direction.Right => new(8 * Scale, 0),
-                    Direction.Bottom => new(0, 8 * Scale),
-                    Direction.Left => new(-8 * Scale, 0),
+                    Direction.Top => new(0, -(CardSize.Height / 4)),
+                    Direction.Right => new(CardSize.Height / 4, 0),
+                    Direction.Bottom => new(0, CardSize.Height / 4),
+                    Direction.Left => new(-(CardSize.Height / 4), 0),
                 },
-                _ => new(0, -Scale / 3f),
+                _ => new(0, -Scale / 5f),
             };
         }
 

@@ -76,6 +76,7 @@
                                 Placements = this.gameState.Placements.Replace(hit, cards.Count() > 1 ? pile with { Pile = pile.Pile with { Cards = cards } } : new CardPlacement<Point> { Card = cards.Peek(), Point = pile.Point }),
                                 Held = [new CardPlacement<Point> { Card = top, Point = point - Renderer.CardSize / 2 }],
                             };
+                            this.Invalidate();
                             return;
                         }
                     }
