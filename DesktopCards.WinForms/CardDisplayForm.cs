@@ -171,6 +171,7 @@
                                         Held = [],
                                     };
                                     return;
+
                                 case PilePlacement<Point> heldPile:
                                     this.gameState = this.gameState with
                                     {

@@ -92,11 +92,17 @@
 
             for (var p = 0; p < piles.Length; p++)
             {
-                yield return new PilePlacement<Point>
-                {
-                    Point = new(leftX + p * stride, tableauY),
-                    Pile = new Stack { Cards = piles[p], Direction = Direction.Bottom },
-                };
+                yield return piles[p].Count == 1
+                    ? new CardPlacement<Point>
+                    {
+                        Point = new(leftX + p * stride, tableauY),
+                        Card = piles[p][0],
+                    }
+                    : new PilePlacement<Point>
+                    {
+                        Point = new(leftX + p * stride, tableauY),
+                        Pile = new Stack { Cards = piles[p], Direction = Direction.Bottom },
+                    };
             }
 
             yield return new CardPlacement<Point>
