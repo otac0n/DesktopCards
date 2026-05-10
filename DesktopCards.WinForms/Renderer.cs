@@ -13,13 +13,13 @@
 
     internal class Renderer
     {
-        private const int Scale = 2;
+        public const int Scale = 2;
         public static readonly Size CardSize = new(24 * Scale, 32 * Scale);
 
         private static readonly Dictionary<string, Task<Bitmap>> sprites = new();
         private static readonly AssetLoader assetLoader = new();
 
-        public static void Render(Graphics graphics, GameState<Point> gameState)
+        public static void Render(Graphics graphics, AppState gameState)
         {
             graphics.CompositingQuality = CompositingQuality.HighSpeed;
             graphics.PixelOffsetMode = PixelOffsetMode.HighSpeed;
@@ -37,9 +37,11 @@
                         break;
                 }
             }
+
+            RenderBox(graphics, gameState);
         }
 
-        public static bool HitTest(GameState<Point> gameState, Point point, [NotNullWhen(true)] out Placement<Point>? hit)
+        public static bool HitTest(AppState gameState, Point point, [NotNullWhen(true)] out Placement<Point>? hit)
         {
             for (var i = gameState.Placements.Count - 1; i >= 0; i--)
             {
@@ -69,7 +71,38 @@
             return false;
         }
 
-        public static bool HitTest(GameState<Point> gameState, Point point, [NotNullWhen(true)] out Placement<Point>? hit, out int index)
+        public static bool HitTest(AppState gameState, Rectangle area, [NotNullWhen(true)] out Placement<Point>? hit, out Direction direction)
+        {
+            for (var i = gameState.Placements.Count - 1; i >= 0; i--)
+            {
+                switch (gameState.Placements[i])
+                {
+                    case CardPlacement<Point> card:
+                        if (HitTest(card, area, out direction))
+                        {
+                            hit = card;
+                            return true;
+                        }
+
+                        break;
+
+                    case PilePlacement<Point> pile:
+                        if (HitTest(pile, area, out direction))
+                        {
+                            hit = pile;
+                            return true;
+                        }
+
+                        break;
+                }
+            }
+
+            hit = default;
+            direction = Direction.None;
+            return false;
+        }
+
+        public static bool HitTest(AppState gameState, Point point, [NotNullWhen(true)] out Placement<Point>? hit, out int index)
         {
             for (var i = gameState.Placements.Count - 1; i >= 0; i--)
             {
@@ -101,7 +134,7 @@
             return false;
         }
 
-        public static Rectangle GetBounds(GameState<Point> gameState, Placement<Point> placement)
+        public static Rectangle GetBounds(AppState gameState, Placement<Point> placement)
         {
             return placement switch
             {
@@ -111,7 +144,7 @@
             };
         }
 
-        private static void Render(Graphics graphics, GameState<Point> gameState, PilePlacement<Point> pile)
+        private static void Render(Graphics graphics, AppState gameState, PilePlacement<Point> pile)
         {
             var offset = GetPileOffset(pile);
 
@@ -125,6 +158,13 @@
         }
 
         private static bool HitTest(PilePlacement<Point> pile, Point point) => GetBounds(pile).Contains(point);
+
+        private static bool HitTest(PilePlacement<Point> pile, Rectangle area, out Direction direction)
+        {
+            direction = Direction.None;
+            var point = area.Location + area.Size / 2;
+            return GetBounds(pile).Contains(point);
+        }
 
         private static Rectangle GetBounds(PilePlacement<Point> pile)
         {
@@ -183,22 +223,85 @@
             return false;
         }
 
-        private static void Render(Graphics graphics, GameState<Point> gameState, CardPlacement<Point> card)
+        private static void Render(Graphics graphics, AppState gameState, CardPlacement<Point> card)
         {
             RenderCard(graphics, gameState, card.Point, card.Card);
         }
 
         private static bool HitTest(CardPlacement<Point> card, Point point) => GetBounds(card).Contains(point);
 
+        private static bool HitTest(CardPlacement<Point> card, Rectangle area, out Direction direction)
+        {
+            var point = area.Location + area.Size / 2;
+            var bounds = GetBounds(card);
+            if (bounds.Contains(point))
+            {
+                var center = new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
+                var dx = point.X - center.X;
+                var dy = point.Y - center.Y;
+
+                if (Math.Abs(dx) > CardSize.Width / 8 || Math.Abs(dy) > CardSize.Height / 8)
+                {
+                    var angle = Math.Atan2(dy, dx) * (180 / Math.PI);
+                    if (angle < 0)
+                    {
+                        angle += 360;
+                    }
+                    direction = angle switch
+                    {
+                        >= 45 and < 135 => Direction.Bottom,
+                        >= 135 and < 225 => Direction.Left,
+                        >= 225 and < 315 => Direction.Top,
+                        _ => Direction.Right,
+                    };
+                }
+                else
+                {
+                    direction = Direction.None;
+                }
+
+                return true;
+            }
+
+            direction = Direction.None;
+            return false;
+        }
+
         private static Rectangle GetBounds(CardPlacement<Point> card) => new(card.Point, CardSize);
 
-        private static void RenderCard(Graphics graphics, GameState<Point> gameState, Point position, Card card)
+        private static void RenderCard(Graphics graphics, AppState gameState, Point position, Card card)
         {
             var task = GetCardAssetTask(gameState, card);
             if (task?.IsCompletedSuccessfully == true)
             {
                 graphics.DrawImage(task.Result, new Rectangle(position, CardSize));
             }
+        }
+
+        public static Rectangle? GetBoxBounds(AppState gameState)
+        {
+            var task = GetBoxAssetTask(gameState);
+            if (task?.IsCompletedSuccessfully == true)
+            {
+                return new Rectangle(gameState.BoxPosition, task.Result.Size * Scale);
+            }
+
+            return null;
+        }
+
+        private static void RenderBox(Graphics graphics, AppState gameState)
+        {
+            var task = GetBoxAssetTask(gameState);
+            if (task?.IsCompletedSuccessfully == true)
+            {
+                var image = task.Result;
+                graphics.DrawImage(image, new Rectangle(gameState.BoxPosition, image.Size * Scale));
+            }
+        }
+
+        public static bool HitTestBox(AppState gameState, Point point)
+        {
+            return GetBoxBounds(gameState)?.Contains(point) ?? false;
         }
 
         private static PointF GetPileOffset(PilePlacement<Point> pile)
@@ -216,9 +319,12 @@
             };
         }
 
-        private static Task<Bitmap> GetCardAssetTask(GameState<Point> gameState, Card card)
+        private static Task<Bitmap> GetCardAssetTask(AppState gameState, Card card) => GetAssetOrCreateAssetTask(GetCardAssetName(gameState.Decks[card.DeckId], card));
+
+        private static Task<Bitmap> GetBoxAssetTask(AppState gameState) => GetAssetOrCreateAssetTask(gameState.Decks.TryGetValue(1, out var deck) ? $@"{deck.Design.Style}\box_{deck.Design.CardBack}.png" : $@"{"dark"}\box_{"blue"}.png");
+
+        private static Task<Bitmap> GetAssetOrCreateAssetTask(string assetName)
         {
-            var assetName = GetCardAssetName(gameState.Decks[card.DeckId], card);
             return sprites.TryGetValue(assetName, out var task) ? task : (sprites[assetName] = assetLoader.Load<Bitmap>(assetName, async stream => Image.FromStream(stream) as Bitmap));
         }
 

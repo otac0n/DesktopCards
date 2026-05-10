@@ -2,6 +2,7 @@
 {
     using System;
     using System.Collections.Immutable;
+    using System.Diagnostics;
     using System.Drawing;
     using System.Linq;
     using System.Windows.Forms;
@@ -10,9 +11,10 @@
 
     public partial class CardDisplayForm : ChromaKeyForm
     {
-        private GameState<Point> gameState;
+        private AppState gameState;
         private Rectangle screenExtents;
         private Point dragStart;
+        private bool dragBox;
         private bool readyToMove;
 
         public CardDisplayForm()
@@ -33,10 +35,12 @@
             };
 
             var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
+            var cards = decks.SelectMany((deck, i) => Games.BasicDeck(deck, center)).ToImmutableList();
             this.gameState = new()
             {
+                BoxPosition = new(cards.Min(c => c.Point.X) - Renderer.CardSize.Width * 2, cards.Min(c => c.Point.Y) - Renderer.Scale * 3),
                 Decks = decks.ToImmutableDictionary(d => d.Id),
-                Placements = [.. decks.SelectMany((deck, i) => Games.BasicDeck(deck, center))],
+                Placements = cards,
             };
 
             this.screenExtents = GetScreenExtents();
@@ -56,9 +60,20 @@
 
         private void CardDisplayForm_MouseDown(object? sender, MouseEventArgs e)
         {
+            var point = this.PointToScreen(e.Location);
+            if (Renderer.HitTestBox(this.gameState, point))
+            {
+                if (e.Button == MouseButtons.Left)
+                {
+                    this.dragStart = point;
+                    this.dragBox = true;
+                }
+
+                return;
+            }
+
             if (e.Button == MouseButtons.Left && this.gameState.Held.Count == 0)
             {
-                var point = this.PointToScreen(e.Location);
                 if (Renderer.HitTest(this.gameState, point, out var hit, out var index))
                 {
                     this.dragStart = point;
@@ -110,7 +125,6 @@
             }
             else if (e.Button == MouseButtons.Right && this.gameState.Held.Count == 0)
             {
-                var point = this.PointToScreen(e.Location);
                 if (Renderer.HitTest(this.gameState, point, out var hit, out var index))
                 {
                     switch (hit)
@@ -169,7 +183,7 @@
 
         private void CardDisplayForm_MouseMove(object? sender, MouseEventArgs e)
         {
-            if (this.gameState.Held.Count > 0)
+            if (this.dragBox || this.gameState.Held.Count > 0)
             {
                 this.DragHeld(this.PointToScreen(e.Location));
             }
@@ -177,86 +191,102 @@
 
         private void CardDisplayForm_MouseUp(object? sender, MouseEventArgs e)
         {
+            var point = this.PointToScreen(e.Location);
+            this.DragHeld(point);
+            if (this.dragBox)
+            {
+                this.dragBox = false;
+                return;
+            }
+
             if (e.Button == MouseButtons.Left && this.gameState.Held.Count > 0)
             {
-                var point = this.PointToScreen(e.Location);
-                this.DragHeld(point);
                 this.Capture = false;
 
-                if (this.gameState.Held.Count == 1 && Renderer.HitTest(this.gameState, point, out var hit))
+                if (this.gameState.Held.Count == 1)
                 {
-                    switch (hit)
+                    var held = this.gameState.Held[0];
+                    var direction = Direction.None;
+                    if (held is CardPlacement<Point>
+                        ? Renderer.HitTest(this.gameState, new Rectangle(held.Point, Renderer.CardSize), out var hit, out direction)
+                        : Renderer.HitTest(this.gameState, held.Point + Renderer.CardSize / 2, out hit))
                     {
-                        case CardPlacement<Point> card:
-                            switch (this.gameState.Held[0])
-                            {
-                                case CardPlacement<Point> heldCard:
-                                    this.gameState = this.gameState with
-                                    {
-                                        Placements = this.gameState.Placements.Replace(hit, new PilePlacement<Point> { Point = card.Point, Pile = new Pile { Cards = [card.Card, heldCard.Card] } }),
-                                        Held = [],
-                                    };
-                                    return;
+                        switch (hit)
+                        {
+                            case CardPlacement<Point> card:
+                                switch (held)
+                                {
+                                    case CardPlacement<Point> heldCard:
+                                        var pile = direction == Direction.None
+                                            ? new Pile { Cards = [card.Card, heldCard.Card] }
+                                            : new Stack { Direction = direction, Cards = [card.Card, heldCard.Card] };
+                                        this.gameState = this.gameState with
+                                        {
+                                            Placements = this.gameState.Placements.Replace(hit, new PilePlacement<Point> { Point = card.Point, Pile = pile }),
+                                            Held = [],
+                                        };
+                                        return;
 
-                                case PilePlacement<Point> heldPile:
-                                    this.gameState = this.gameState with
-                                    {
-                                        Placements = this.gameState.Placements.Replace(hit, heldPile with { Point = card.Point, Pile = heldPile.Pile with { Cards = heldPile.Pile.Cards.Insert(0, card.Card) } }),
-                                        Held = [],
-                                    };
-                                    return;
-                            }
+                                    case PilePlacement<Point> heldPile:
+                                        this.gameState = this.gameState with
+                                        {
+                                            Placements = this.gameState.Placements.Replace(hit, heldPile with { Point = card.Point, Pile = heldPile.Pile with { Cards = heldPile.Pile.Cards.Insert(0, card.Card) } }),
+                                            Held = [],
+                                        };
+                                        return;
+                                }
 
-                            break;
+                                break;
 
-                        case PilePlacement<Point> pile when pile.Pile is Stack stack:
-                            switch (this.gameState.Held[0])
-                            {
-                                case CardPlacement<Point> heldCard:
-                                    this.gameState = this.gameState with
-                                    {
-                                        Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, heldCard.Card] } }),
-                                        Held = [],
-                                    };
-                                    return;
+                            case PilePlacement<Point> pile when pile.Pile is Stack stack:
+                                switch (held)
+                                {
+                                    case CardPlacement<Point> heldCard:
+                                        this.gameState = this.gameState with
+                                        {
+                                            Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, heldCard.Card] } }),
+                                            Held = [],
+                                        };
+                                        return;
 
-                                case PilePlacement<Point> heldPile when heldPile.Pile is Stack heldStack:
-                                    if (stack.Direction == heldStack.Direction)
-                                    {
+                                    case PilePlacement<Point> heldPile when heldPile.Pile is Stack heldStack:
+                                        if (stack.Direction == heldStack.Direction)
+                                        {
+                                            this.gameState = this.gameState with
+                                            {
+                                                Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, .. heldPile.Pile.Cards] } }),
+                                                Held = [],
+                                            };
+                                            return;
+                                        }
+
+                                        break;
+                                }
+
+                                break;
+
+                            case PilePlacement<Point> pile:
+                                switch (held)
+                                {
+                                    case CardPlacement<Point> heldCard:
+                                        this.gameState = this.gameState with
+                                        {
+                                            Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, heldCard.Card] } }),
+                                            Held = [],
+                                        };
+                                        return;
+
+                                    case PilePlacement<Point> heldPile:
                                         this.gameState = this.gameState with
                                         {
                                             Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, .. heldPile.Pile.Cards] } }),
                                             Held = [],
                                         };
                                         return;
-                                    }
+                                }
 
-                                    break;
-                            }
-
-                            break;
-
-                        case PilePlacement<Point> pile:
-                            switch (this.gameState.Held[0])
-                            {
-                                case CardPlacement<Point> heldCard:
-                                    this.gameState = this.gameState with
-                                    {
-                                        Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, heldCard.Card] } }),
-                                        Held = [],
-                                    };
-                                    return;
-
-                                case PilePlacement<Point> heldPile:
-                                    this.gameState = this.gameState with
-                                    {
-                                        Placements = this.gameState.Placements.Replace(hit, pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards, .. heldPile.Pile.Cards] } }),
-                                        Held = [],
-                                    };
-                                    return;
-                            }
-
-                            break;
+                                break;
+                        }
                     }
                 }
 
@@ -270,16 +300,28 @@
 
         private void DragHeld(Point point)
         {
-            if (this.gameState.Held.Count > 0)
+            if (this.dragBox || this.gameState.Held.Count > 0)
             {
                 var delta = new Size(Point.Subtract(point, new(this.dragStart)));
                 this.dragStart = point;
-                this.gameState = this.gameState with
-                {
-                    Held = [.. this.gameState.Held.Select(p => p with { Point = p.Point + delta })],
-                };
                 this.Capture = true;
                 this.Invalidate();
+
+                if (this.dragBox)
+                {
+                    this.gameState = this.gameState with
+                    {
+                        BoxPosition = this.gameState.BoxPosition + delta,
+                        Placements = [.. this.gameState.Placements.Select(p => p with { Point = p.Point + delta })],
+                    };
+                }
+                else
+                {
+                    this.gameState = this.gameState with
+                    {
+                        Held = [.. this.gameState.Held.Select(p => p with { Point = p.Point + delta })],
+                    };
+                }
             }
         }
 
@@ -299,9 +341,9 @@
             return new Rectangle(fullExtents.Min, new(Point.Subtract(fullExtents.Max, new(fullExtents.Min))));
         }
 
-        private static Rectangle GetGameStateExtents(GameState<Point> gameState)
+        private static Rectangle GetGameStateExtents(AppState gameState)
         {
-            var fullExtents = gameState.Placements.Concat(gameState.Held).Select(e => Renderer.GetBounds(gameState, e)).Aggregate(
+            var fullExtents = gameState.Placements.Concat(gameState.Held).Select(e => Renderer.GetBounds(gameState, e)).Concat(Renderer.GetBoxBounds(gameState) is Rectangle rect ? [rect] : []).Aggregate(
                 new
                 {
                     Min = new Point(int.MaxValue, int.MaxValue),
@@ -364,18 +406,10 @@
                 var offset = this.PointToScreen(Point.Empty);
                 e.Graphics.TranslateTransform(-offset.X, -offset.Y);
                 Renderer.Render(e.Graphics, this.gameState);
-
-#if DEBUG
-                foreach (var placement in this.gameState.Placements)
+                if (Debugger.IsAttached)
                 {
-                    var r = Renderer.GetBounds(this.gameState, placement);
-                    r.X -= 1;
-                    r.Y -= 1;
-                    r.Width += 1;
-                    r.Height += 1;
-                    e.Graphics.DrawRectangle(Pens.White, r);
+                    this.RenderDebugAreas(e.Graphics, this.gameState);
                 }
-#endif
 
                 this.readyToMove = false;
             }
@@ -383,13 +417,26 @@
             {
                 e.Graphics.Restore(state);
             }
+        }
 
-#if DEBUG
+        [Conditional("DEBUG")]
+        private void RenderDebugAreas(Graphics g, AppState gameState)
+        {
+            return;
+            foreach (var placement in gameState.Placements)
+            {
+                var r = Renderer.GetBounds(gameState, placement);
+                r.X -= 1;
+                r.Y -= 1;
+                r.Width += 1;
+                r.Height += 1;
+                g.DrawRectangle(Pens.White, r);
+            }
+
             var rect = this.ClientRectangle;
             rect.Width -= 1;
             rect.Height -= 1;
-            e.Graphics.DrawRectangle(Pens.Red, rect);
-#endif
+            g.DrawRectangle(Pens.Red, this.RectangleToScreen(rect));
         }
     }
 }
