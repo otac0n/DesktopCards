@@ -68,6 +68,17 @@
                     this.dragStart = point;
                     this.dragBox = true;
                 }
+                else if (e.Button == MouseButtons.Right)
+                {
+                    var design = this.gameState.Decks[1].Design;
+                    this.lightToolStripMenuItem.Checked = design.Style == "classic";
+                    this.darkToolStripMenuItem.Checked = design.Style == "dark";
+                    this.blueToolStripMenuItem.Checked = design.CardBack == "blue";
+                    this.blueplainToolStripMenuItem.Checked = design.CardBack == "blue_plain";
+                    this.redToolStripMenuItem.Checked = design.CardBack == "red";
+                    this.redPlainToolStripMenuItem.Checked = design.CardBack == "red_plain";
+                    this.boxMenu.Show(point);
+                }
 
                 return;
             }
@@ -437,6 +448,60 @@
             rect.Width -= 1;
             rect.Height -= 1;
             g.DrawRectangle(Pens.Red, this.RectangleToScreen(rect));
+        }
+
+        private void exitToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+
+        private void resetDeckToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.BasicDeck(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+
+        private void klondikeToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.Klondike(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+
+        private void freeCellToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.FreeCell(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+
+        private void spiderToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.Spider(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+
+        private void pyramidToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.Pyramid(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+
+        private void golfToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.Golf(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+
+        private void pickUpToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.FiftyTwoCardPickUp(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+
+        private void DealNewGame(Func<Deck, int, System.Collections.Generic.IEnumerable<Placement<Point>>> makeDeck)
+        {
+            var decks = this.gameState.Decks.Values;
+            var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
+            var cards = decks.SelectMany(makeDeck).ToImmutableList();
+            this.gameState = new()
+            {
+                BoxPosition = new(cards.Min(c => c.Point.X) - Renderer.CardSize.Width * 2, cards.Min(c => c.Point.Y) - Renderer.Scale * 3),
+                Decks = decks.ToImmutableDictionary(d => d.Id),
+                Placements = cards,
+            };
+            this.Invalidate();
+        }
+
+        private void lightToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { Style = "classic" } });
+
+        private void darkToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { Style = "dark" } });
+
+        private void blueToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { CardBack = "blue" } });
+
+        private void bluePlainToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { CardBack = "blue_plain" } });
+
+        private void redToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { CardBack = "red" } });
+
+        private void redPlainToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { CardBack = "red_plain" } });
+
+        private void UpdateStyle(Func<Deck, Deck> updateDeck)
+        {
+            this.gameState = this.gameState with
+            {
+                Decks = this.gameState.Decks.ToImmutableDictionary(kv => kv.Key, kv => updateDeck(kv.Value)),
+            };
+            this.Invalidate();
         }
     }
 }
