@@ -11,10 +11,17 @@
 
     public partial class CardDisplayForm : ChromaKeyForm
     {
+        private enum BoxDragMode
+        {
+            None = 0,
+            MoveAll,
+            MoveBox,
+        }
+
         private AppState gameState;
         private Rectangle screenExtents;
         private Point dragStart;
-        private bool dragBox;
+        private BoxDragMode dragBox;
         private bool readyToMove;
 
         public CardDisplayForm()
@@ -66,7 +73,7 @@
                 if (e.Button == MouseButtons.Left)
                 {
                     this.dragStart = point;
-                    this.dragBox = true;
+                    this.dragBox = Renderer.HitTest(this.gameState, Renderer.GetBoxBounds(this.gameState)!.Value, out _, out _) ? BoxDragMode.MoveBox : BoxDragMode.MoveAll;
                 }
                 else if (e.Button == MouseButtons.Right)
                 {
@@ -151,7 +158,6 @@
                         case PilePlacement<Point> pile:
                             if (pile.Pile is Stack stack)
                             {
-
                                 this.gameState = this.gameState with
                                 {
                                     Placements = this.gameState.Placements.Remove(hit).Add(pile with { Pile = pile.Pile with { Cards = [.. pile.Pile.Cards.Select((c, i) => i >= index ? c with { Flipped = !c.Flipped } : c)] } }),
@@ -194,7 +200,7 @@
 
         private void CardDisplayForm_MouseMove(object? sender, MouseEventArgs e)
         {
-            if (this.dragBox || this.gameState.Held.Count > 0)
+            if (this.dragBox != BoxDragMode.None || this.gameState.Held.Count > 0)
             {
                 this.DragHeld(this.PointToScreen(e.Location));
             }
@@ -204,9 +210,9 @@
         {
             var point = this.PointToScreen(e.Location);
             this.DragHeld(point);
-            if (this.dragBox)
+            if (this.dragBox != BoxDragMode.None)
             {
-                this.dragBox = false;
+                this.dragBox = BoxDragMode.None;
                 return;
             }
 
@@ -311,19 +317,19 @@
 
         private void DragHeld(Point point)
         {
-            if (this.dragBox || this.gameState.Held.Count > 0)
+            if (this.dragBox != BoxDragMode.None || this.gameState.Held.Count > 0)
             {
                 var delta = new Size(Point.Subtract(point, new(this.dragStart)));
                 this.dragStart = point;
                 this.Capture = true;
                 this.Invalidate();
 
-                if (this.dragBox)
+                if (this.dragBox != BoxDragMode.None)
                 {
                     this.gameState = this.gameState with
                     {
                         BoxPosition = this.gameState.BoxPosition + delta,
-                        Placements = [.. this.gameState.Placements.Select(p => p with { Point = p.Point + delta })],
+                        Placements = this.dragBox == BoxDragMode.MoveAll ? [.. this.gameState.Placements.Select(p => p with { Point = p.Point + delta })] : this.gameState.Placements,
                     };
                 }
                 else

@@ -25,7 +25,14 @@
             graphics.PixelOffsetMode = PixelOffsetMode.HighSpeed;
             graphics.SmoothingMode = SmoothingMode.HighSpeed;
             graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-            foreach (var placement in gameState.Placements.Concat(gameState.Held))
+            RenderPlacements(graphics, gameState, gameState.Placements);
+            RenderBox(graphics, gameState);
+            RenderPlacements(graphics, gameState, gameState.Held);
+        }
+
+        private static void RenderPlacements(Graphics graphics, AppState gameState, IEnumerable<Placement<Point>> placements)
+        {
+            foreach (var placement in placements)
             {
                 switch (placement)
                 {
@@ -37,8 +44,6 @@
                         break;
                 }
             }
-
-            RenderBox(graphics, gameState);
         }
 
         public static bool HitTest(AppState gameState, Point point, [NotNullWhen(true)] out Placement<Point>? hit)
