@@ -6,7 +6,7 @@ namespace DesktopCards.Model
 
     public record GameState<TPoint>
     {
-        public required ImmutableDictionary<int, Deck> Decks { get; init; }
+        public required ImmutableList<DeckDesign> Decks { get; init; }
 
         public required ImmutableList<Placement<TPoint>> Placements { get; init; } = [];
 

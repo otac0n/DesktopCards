@@ -1,6 +1,6 @@
 ﻿namespace DesktopCards.Model
 {
-    public record class CardDesign
+    public record class DeckDesign
     {
         public required string Style { get; init; }
 

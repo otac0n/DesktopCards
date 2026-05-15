@@ -9,8 +9,7 @@
 
     public static class Games
     {
-
-        public static IEnumerable<Placement<Point>> BasicDeck(Deck deck, Point center, bool includeJokers = true) =>
+        public static IEnumerable<Placement<Point>> BasicDeck(int deckId, Point center, bool includeJokers = true) =>
             [
                 new PilePlacement<Point>
                 {
@@ -19,7 +18,7 @@
                     {
                         Cards = [.. Enumerable.Range(0, includeJokers ? 54 : 52).Select(id => new Card
                         {
-                            DeckId = deck.Id,
+                            DeckId = deckId,
                             Id = id,
                             Flipped = true,
                         })],
@@ -27,22 +26,22 @@
                 }
             ];
 
-        public static IEnumerable<Placement<Point>> FiftyTwoCardPickUp(Deck deck, Point center, bool includeJokers = true) =>
+        public static IEnumerable<Placement<Point>> FiftyTwoCardPickUp(int deckId, Point center, bool includeJokers = true) =>
             Enumerable.Range(0, includeJokers ? 54 : 52).Select(id => (Placement<Point>)new CardPlacement<Point>
             {
                 Point = new((int)Random.Shared.NextDoubleNormal(center.X, center.X / 5), (int)Random.Shared.NextDoubleNormal(center.Y, center.Y / 5)),
                 Card = new Card
                 {
-                    DeckId = deck.Id,
+                    DeckId = deckId,
                     Id = id,
                     Flipped = Random.Shared.Next(0, 2) == 0,
                 },
             });
 
-        public static IEnumerable<Placement<Point>> FreeCell(Deck deck, Point center)
+        public static IEnumerable<Placement<Point>> FreeCell(int deckId, Point center)
         {
             var shuffled = Enumerable.Range(0, 52)
-                .Select(id => new Card { DeckId = deck.Id, Id = id })
+                .Select(id => new Card { DeckId = deckId, Id = id })
                 .Shuffle();
 
             ImmutableList<Card>[] piles = [[], [], [], [], [], [], [], []];
@@ -66,10 +65,10 @@
             }
         }
 
-        public static IEnumerable<Placement<Point>> Klondike(Deck deck, Point center)
+        public static IEnumerable<Placement<Point>> Klondike(int deckId, Point center)
         {
             var shuffled = Enumerable.Range(0, 52)
-                .Select(id => new Card { DeckId = deck.Id, Id = id, Flipped = true })
+                .Select(id => new Card { DeckId = deckId, Id = id, Flipped = true })
                 .Shuffle();
 
             ImmutableList<Card>[] piles = [[], [], [], [], [], [], []];
@@ -120,10 +119,10 @@
             };
         }
 
-        public static IEnumerable<Placement<Point>> Pyramid(Deck deck, Point center)
+        public static IEnumerable<Placement<Point>> Pyramid(int deckId, Point center)
         {
             var shuffled = Enumerable.Range(0, 52)
-                .Select(id => new Card { DeckId = deck.Id, Id = id })
+                .Select(id => new Card { DeckId = deckId, Id = id })
                 .Shuffle();
 
             var cardW = Renderer.CardSize.Width;
@@ -165,12 +164,12 @@
             };
         }
 
-        public static IEnumerable<Placement<Point>> Spider(Deck deck, Point center) => Spider(deck, deck, center);
+        public static IEnumerable<Placement<Point>> Spider(int deckId, Point center) => Spider(deckId, deckId, center);
 
-        public static IEnumerable<Placement<Point>> Spider(Deck deck1, Deck deck2, Point center)
+        public static IEnumerable<Placement<Point>> Spider(int deck1Id, int deck2Id, Point center)
         {
             var shuffled = Enumerable.Range(0, 104)
-                .Select(id => new Card { DeckId = id < 52 ? deck1.Id : deck2.Id, Id = id % 52, Flipped = true })
+                .Select(id => new Card { DeckId = id < 52 ? deck1Id : deck2Id, Id = id % 52, Flipped = true })
                 .Shuffle();
 
             ImmutableList<Card>[] piles = [[], [], [], [], [], [], [], [], [], []];
@@ -202,10 +201,10 @@
             };
         }
 
-        public static IEnumerable<Placement<Point>> Golf(Deck deck, Point center)
+        public static IEnumerable<Placement<Point>> Golf(int deckId, Point center)
         {
             var shuffled = Enumerable.Range(0, 52)
-                .Select(id => new Card { DeckId = deck.Id, Id = id })
+                .Select(id => new Card { DeckId = deckId, Id = id })
                 .Shuffle();
 
             var cardW = Renderer.CardSize.Width;

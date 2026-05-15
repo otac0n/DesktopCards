@@ -369,18 +369,18 @@
 
         private static Task<Bitmap> GetCardAssetTask(AppState gameState, Card card) => GetAssetOrCreateAssetTask(GetCardAssetName(gameState.Decks[card.DeckId], card));
 
-        private static Task<Bitmap> GetBoxAssetTask(AppState gameState) => GetAssetOrCreateAssetTask(gameState.Decks.TryGetValue(1, out var deck) ? $@"{deck.Design.Style}\box_{deck.Design.CardBack}.png" : $@"{"dark"}\box_{"blue"}.png");
+        private static Task<Bitmap> GetBoxAssetTask(AppState gameState) => GetAssetOrCreateAssetTask(gameState.Decks[0] is var deck ? $@"{deck.Style}\box_{deck.CardBack}.png" : $@"{"dark"}\box_{"blue"}.png");
 
         private static Task<Bitmap> GetAssetOrCreateAssetTask(string assetName)
         {
             return sprites.TryGetValue(assetName, out var task) ? task : (sprites[assetName] = assetLoader.Load<Bitmap>(assetName, async stream => Image.FromStream(stream) as Bitmap));
         }
 
-        private static string GetCardAssetName(Deck deck, Card card)
+        private static string GetCardAssetName(DeckDesign deck, Card card)
         {
             if (card.Flipped)
             {
-                return $@"{deck.Design.Style}\back_{deck.Design.CardBack}.png";
+                return $@"{deck.Style}\back_{deck.CardBack}.png";
             }
 
             if (card.Id < 52)
@@ -394,13 +394,13 @@
                     var c => c.ToString(CultureInfo.InvariantCulture),
                 };
                 var suitStr = card.Suit.ToString().ToLowerInvariant();
-                return $@"{deck.Design.Style}\{suitStr}_{rankStr}.png";
+                return $@"{deck.Style}\{suitStr}_{rankStr}.png";
             }
 
             switch (card.Id - 52)
             {
-                case 0: return $@"{deck.Design.Style}\joker_1.png";
-                case 1: return $@"{deck.Design.Style}\joker_2.png";
+                case 0: return $@"{deck.Style}\joker_1.png";
+                case 1: return $@"{deck.Style}\joker_2.png";
                 default: throw new ArgumentOutOfRangeException(nameof(card), $"Invalid card ID: {card.Id}");
             }
         }

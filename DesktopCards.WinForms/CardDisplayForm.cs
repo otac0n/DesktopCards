@@ -28,25 +28,21 @@
         {
             this.InitializeComponent();
 
-            var decks = new Deck[]
+            var decks = new DeckDesign[]
             {
                 new()
                 {
-                    Id = 1,
-                    Design = new()
-                    {
-                        Style = "classic",
-                        CardBack = "blue",
-                    },
+                    Style = "classic",
+                    CardBack = "blue",
                 },
             };
 
             var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
-            var cards = decks.SelectMany((deck, i) => Games.BasicDeck(deck, center)).ToImmutableList();
+            var cards = decks.SelectMany((design, deckId) => Games.BasicDeck(deckId, center)).ToImmutableList();
             this.gameState = new()
             {
                 BoxPosition = new(cards.Min(c => c.Point.X) - Renderer.CardSize.Width * 2, cards.Min(c => c.Point.Y) - Renderer.Scale * 3),
-                Decks = decks.ToImmutableDictionary(d => d.Id),
+                Decks = [.. decks],
                 Placements = cards,
             };
 
@@ -77,7 +73,7 @@
                 }
                 else if (e.Button == MouseButtons.Right)
                 {
-                    var design = this.gameState.Decks[1].Design;
+                    var design = this.gameState.Decks[0];
                     this.lightToolStripMenuItem.Checked = design.Style == "classic";
                     this.darkToolStripMenuItem.Checked = design.Style == "dark";
                     this.blueToolStripMenuItem.Checked = design.CardBack == "blue";
@@ -475,37 +471,36 @@
 
         private void pickUpToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.FiftyTwoCardPickUp(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
 
-        private void DealNewGame(Func<Deck, int, System.Collections.Generic.IEnumerable<Placement<Point>>> makeDeck)
+        private void DealNewGame(Func<int, int, System.Collections.Generic.IEnumerable<Placement<Point>>> makeDeck)
         {
-            var decks = this.gameState.Decks.Values;
             var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
-            var cards = decks.SelectMany(makeDeck).ToImmutableList();
+            var cards = Enumerable.Range(0, this.gameState.Decks.Count).SelectMany(makeDeck).ToImmutableList();
             this.gameState = new()
             {
                 BoxPosition = new(cards.Min(c => c.Point.X) - Renderer.CardSize.Width * 2, cards.Min(c => c.Point.Y) - Renderer.Scale * 3),
-                Decks = decks.ToImmutableDictionary(d => d.Id),
+                Decks = this.gameState.Decks,
                 Placements = cards,
             };
             this.Invalidate();
         }
 
-        private void lightToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { Style = "classic" } });
+        private void lightToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(design => design with { Style = "classic" });
 
-        private void darkToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { Style = "dark" } });
+        private void darkToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(design => design with { Style = "dark" });
 
-        private void blueToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { CardBack = "blue" } });
+        private void blueToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(design => design with { CardBack = "blue" });
 
-        private void bluePlainToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { CardBack = "blue_plain" } });
+        private void bluePlainToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(design => design with { CardBack = "blue_plain" });
 
-        private void redToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { CardBack = "red" } });
+        private void redToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(design => design with { CardBack = "red" });
 
-        private void redPlainToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(deck => deck with { Design = deck.Design with { CardBack = "red_plain" } });
+        private void redPlainToolStripMenuItem_Click(object sender, EventArgs e) => this.UpdateStyle(design => design with { CardBack = "red_plain" });
 
-        private void UpdateStyle(Func<Deck, Deck> updateDeck)
+        private void UpdateStyle(Func<DeckDesign, DeckDesign> updateDeck)
         {
             this.gameState = this.gameState with
             {
-                Decks = this.gameState.Decks.ToImmutableDictionary(kv => kv.Key, kv => updateDeck(kv.Value)),
+                Decks = [.. this.gameState.Decks.Select(updateDeck)],
             };
             this.Invalidate();
         }
