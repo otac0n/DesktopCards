@@ -311,17 +311,60 @@
 
         private static PointF GetPileOffset(PilePlacement<Point> pile)
         {
-            return pile.Pile switch
+            if (pile.Pile is Stack stack && TryConvertDirectionToSize(stack.Direction, out var size))
             {
-                Stack stack => stack.Direction switch
+                var thickness = CardSize.Height / 4f;
+                return new(size.Width * thickness, size.Height * thickness);
+            }
+            else
+            {
+                return new(0, -Scale / 5f);
+            }
+        }
+
+        public static Size GetDragHandle(Direction direction)
+        {
+            TryConvertDirectionToSize(direction, out var size);
+            size.Width *= 3 * CardSize.Width / 8;
+            size.Height *= 3 * CardSize.Height / 8;
+            return size - CardSize / 2;
+        }
+
+        private static bool TryConvertDirectionToSize(Direction direction, out Size size)
+        {
+            var (x, y) = (0, 0);
+            if ((direction & Direction.Left) == Direction.Left)
+            {
+                if ((direction & Direction.Right) == Direction.Right)
                 {
-                    Direction.Top => new(0, -(CardSize.Height / 4)),
-                    Direction.Right => new(CardSize.Height / 4, 0),
-                    Direction.Bottom => new(0, CardSize.Height / 4),
-                    Direction.Left => new(-(CardSize.Height / 4), 0),
-                },
-                _ => new(0, -Scale / 5f),
-            };
+                    size = default;
+                    return false;
+                }
+
+                x = -1;
+            }
+            else if ((direction & Direction.Right) == Direction.Right)
+            {
+                x = +1;
+            }
+
+            if ((direction & Direction.Top) == Direction.Top)
+            {
+                if ((direction & Direction.Bottom) == Direction.Bottom)
+                {
+                    size = default;
+                    return false;
+                }
+
+                y = -1;
+            }
+            else if ((direction & Direction.Bottom) == Direction.Bottom)
+            {
+                y = +1;
+            }
+
+            size = new(x, y);
+            return x != 0 || y != 0;
         }
 
         private static Task<Bitmap> GetCardAssetTask(AppState gameState, Card card) => GetAssetOrCreateAssetTask(GetCardAssetName(gameState.Decks[card.DeckId], card));

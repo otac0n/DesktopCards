@@ -111,8 +111,8 @@
                                         : new CardPlacement<Point> { Card = cards[0], Point = pile.Point }),
                                     Held = [
                                         held.Count > 1
-                                            ? new PilePlacement<Point> { Pile = new Stack { Direction = stack.Direction, Cards = held }, Point = new(point.X - Renderer.CardSize.Width / 2, point.Y - Renderer.CardSize.Height / 8) }
-                                            : new CardPlacement<Point> { Card = held[0], Point = point - Renderer.CardSize / 2 }
+                                            ? new PilePlacement<Point> { Pile = new Stack { Direction = stack.Direction, Cards = held }, Point = point + Renderer.GetDragHandle(stack.Direction) }
+                                            : new CardPlacement<Point> { Card = held[0], Point = point + Renderer.GetDragHandle(Direction.None) }
                                     ],
                                 };
                                 this.Invalidate();
@@ -127,7 +127,7 @@
                             this.gameState = this.gameState with
                             {
                                 Placements = this.gameState.Placements.Replace(hit, cards.Count > 1 ? pile with { Pile = pile.Pile with { Cards = cards } } : new CardPlacement<Point> { Card = cards[^1], Point = pile.Point }),
-                                Held = [new CardPlacement<Point> { Card = top, Point = point - Renderer.CardSize / 2 }],
+                                Held = [new CardPlacement<Point> { Card = top, Point = point + Renderer.GetDragHandle(Direction.None) }],
                             };
                             this.Invalidate();
                             return;
