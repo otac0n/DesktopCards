@@ -4,9 +4,12 @@
     using System.Collections.Immutable;
     using System.Diagnostics;
     using System.Drawing;
+    using System.IO;
     using System.Linq;
+    using System.Text.Json;
     using System.Windows.Forms;
     using DesktopCards.Model;
+    using DesktopCards.Model.Serialization;
     using Microsoft.Win32;
 
     public partial class CardDisplayForm : ChromaKeyForm
@@ -24,27 +27,50 @@
         private BoxDragMode dragBox;
         private bool readyToMove;
 
+        private static string SavePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "cards", "user.json");
+
         public CardDisplayForm()
         {
             this.InitializeComponent();
 
-            var decks = new DeckDesign[]
+            AppState? gameState = null;
+
+            try
             {
+                gameState = JsonSerializer.Deserialize<AppState>(File.ReadAllText(SavePath), DefaultOptions.Instance);
+                ////BringCardsWithinScreen();
+            }
+            catch (IOException)
+            {
+            }
+            catch (JsonException)
+            {
+            }
+
+            if (gameState != null)
+            {
+                this.gameState = gameState;
+            }
+            else
+            {
+                var decks = new DeckDesign[]
+                {
                 new()
                 {
                     Style = "classic",
                     CardBack = "blue",
                 },
-            };
+                };
 
-            var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
-            var cards = decks.SelectMany((design, deckId) => Games.BasicDeck(deckId, center)).ToImmutableList();
-            this.gameState = new()
-            {
-                BoxPosition = new(cards.Min(c => c.Point.X) - Renderer.CardSize.Width * 2, cards.Min(c => c.Point.Y) - Renderer.Scale * 3),
-                Decks = [.. decks],
-                Placements = cards,
-            };
+                var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
+                var cards = decks.SelectMany((design, deckId) => Games.BasicDeck(deckId, center)).ToImmutableList();
+                this.gameState = new()
+                {
+                    BoxPosition = new(cards.Min(c => c.Point.X) - Renderer.CardSize.Width * 2, cards.Min(c => c.Point.Y) - Renderer.Scale * 3),
+                    Decks = [.. decks],
+                    Placements = cards,
+                };
+            }
 
             this.screenExtents = GetScreenExtents();
             SystemEvents.DisplaySettingsChanged += (e, a) =>
@@ -454,6 +480,19 @@
 
         private void exitToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "cards", "user.json");
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(path, JsonSerializer.Serialize(this.gameState, DefaultOptions.Instance));
+            }
+            catch (IOException)
+            {
+            }
+            catch (JsonException)
+            {
+            }
+
             this.Close();
         }
 

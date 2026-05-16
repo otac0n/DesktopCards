@@ -1,5 +1,10 @@
 ﻿namespace DesktopCards.Model
 {
+    using DesktopCards.Model.Serialization;
+
+    [JsonGenericPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+    [JsonGenericDerivedType(typeof(PilePlacement<>), "pile")]
+    [JsonGenericDerivedType(typeof(CardPlacement<>), "card")]
     public record class Placement<TPoint>
     {
         public required TPoint Point { get; init; }
