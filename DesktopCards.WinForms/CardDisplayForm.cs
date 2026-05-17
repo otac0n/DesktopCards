@@ -1,6 +1,7 @@
 ﻿namespace DesktopCards.WinForms
 {
     using System;
+    using System.Collections.Generic;
     using System.Collections.Immutable;
     using System.Diagnostics;
     using System.Drawing;
@@ -59,23 +60,22 @@
             }
             else
             {
-                var decks = new DeckDesign[]
-                {
-                new()
-                {
-                    Style = "classic",
-                    CardBack = "blue",
-                },
-                };
-
-                var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
-                var cards = decks.SelectMany((design, deckId) => Games.BasicDeck(deckId, center)).ToImmutableList();
+                var center = Screen.PrimaryScreen.Bounds.Location + Screen.PrimaryScreen.Bounds.Size / 2;
                 this.gameState = new()
                 {
-                    BoxPosition = new(cards.Min(c => c.Point.X) - Renderer.CardSize.Width * 2, cards.Min(c => c.Point.Y) - Renderer.Scale * 3),
-                    Decks = [.. decks],
-                    Placements = cards,
+                    BoxPosition = new(center.X - 3 * Renderer.CardSize.Width / 2, center.Y - Renderer.CardSize.Height / 2),
+                    Decks =
+                    [
+                        new()
+                        {
+                            Style = "classic",
+                            CardBack = "blue",
+                        },
+                    ],
+                    Placements = [],
                 };
+
+                this.DealNewGame((deckId, origin) => Games.BasicDeck(deckId, origin));
             }
 
             this.screenExtents = GetScreenExtents();
@@ -476,30 +476,32 @@
             this.Close();
         }
 
-        private void resetDeckToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.BasicDeck(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+        private void resetDeckToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, origin) => Games.BasicDeck(deck, origin));
 
-        private void klondikeToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.Klondike(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+        private void klondikeToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame(Games.Klondike);
 
-        private void freeCellToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.FreeCell(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+        private void freeCellToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame(Games.FreeCell);
 
-        private void spiderToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.Spider(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+        private void spiderToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame(Games.Spider);
 
-        private void pyramidToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.Pyramid(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+        private void pyramidToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame(Games.Pyramid);
 
-        private void golfToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.Golf(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
+        private void golfToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame(Games.Golf);
 
-        private void pickUpToolStripMenuItem_Click(object sender, EventArgs e) => this.DealNewGame((deck, i) => Games.FiftyTwoCardPickUp(deck, new Point(Screen.PrimaryScreen.Bounds.Size / 2)));
-
-        private void DealNewGame(Func<int, int, System.Collections.Generic.IEnumerable<Placement<Point>>> makeDeck)
+        private void pickUpToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            var center = new Point(Screen.PrimaryScreen.Bounds.Size / 2);
-            var cards = Enumerable.Range(0, this.gameState.Decks.Count).SelectMany(makeDeck).ToImmutableList();
-            this.gameState = new()
-            {
-                BoxPosition = new(cards.Min(c => c.Point.X) - Renderer.CardSize.Width * 2, cards.Min(c => c.Point.Y) - Renderer.Scale * 3),
-                Decks = this.gameState.Decks,
-                Placements = cards,
-            };
+            var center = Screen.PrimaryScreen.Bounds.Location + Screen.PrimaryScreen.Bounds.Size / 2;
+            this.DealNewGame((deck, origin) => Games.FiftyTwoCardPickUp(deck, center), state => state with { BoxPosition = new(center.X - 3 * Renderer.CardSize.Width / 2, center.Y - Renderer.CardSize.Height / 2) });
+        }
+
+        private void DealNewGame(Func<int, Point, IEnumerable<Placement<Point>>> makeDeck, Func<AppState, AppState>? updateState = null)
+        {
+            updateState ??= s => s;
+            var cardSize = Renderer.CardSize;
+            var boxSize = Renderer.GetBoxBounds(this.gameState)?.Size ?? Size.Empty;
+            var origin = this.gameState.BoxPosition + new Size(cardSize.Width + cardSize.Height / 4, (boxSize.Height - cardSize.Height) / 2);
+            var cards = Enumerable.Range(0, this.gameState.Decks.Count).SelectMany(deckId => makeDeck(deckId, origin)).ToImmutableList();
+            this.gameState = updateState(this.gameState with { Placements = cards });
             this.Invalidate();
         }
 
