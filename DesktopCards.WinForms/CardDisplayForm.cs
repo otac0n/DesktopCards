@@ -490,8 +490,9 @@
 
         private void pickUpToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            var center = Screen.PrimaryScreen.Bounds.Location + Screen.PrimaryScreen.Bounds.Size / 2;
-            this.DealNewGame((deck, origin) => Games.FiftyTwoCardPickUp(deck, center), state => state with { BoxPosition = new(center.X - 3 * Renderer.CardSize.Width / 2, center.Y - Renderer.CardSize.Height / 2) });
+            var screen = Screen.FromControl(this);
+            var center = screen.Bounds.Location + screen.Bounds.Size / 2;
+            this.DealNewGame((deck, origin) => Games.FiftyTwoCardPickUp(deck, center, screen.Bounds.Size / 10), state => state with { BoxPosition = new(center.X - 3 * Renderer.CardSize.Width / 2, center.Y - Renderer.CardSize.Height / 2) });
         }
 
         private void DealNewGame(Func<int, Point, IEnumerable<Placement<Point>>> makeDeck, Func<AppState, AppState>? updateState = null)

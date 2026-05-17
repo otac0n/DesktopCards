@@ -26,10 +26,10 @@
                 }
             ];
 
-        public static IEnumerable<Placement<Point>> FiftyTwoCardPickUp(int deckId, Point center, bool includeJokers = true) =>
+        public static IEnumerable<Placement<Point>> FiftyTwoCardPickUp(int deckId, Point center, SizeF size, bool includeJokers = true) =>
             Enumerable.Range(0, includeJokers ? 54 : 52).Select(id => (Placement<Point>)new CardPlacement<Point>
             {
-                Point = new((int)Random.Shared.NextDoubleNormal(center.X, center.X / 5), (int)Random.Shared.NextDoubleNormal(center.Y, center.Y / 5)),
+                Point = new((int)Random.Shared.NextDoubleNormal(center.X, size.Width), (int)Random.Shared.NextDoubleNormal(center.Y, size.Height)),
                 Card = new Card
                 {
                     DeckId = deckId,
