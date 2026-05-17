@@ -32,6 +32,12 @@
         public CardDisplayForm()
         {
             this.InitializeComponent();
+            var codeMenuItem = new AttributionMenuItem("Code by ", "@otac0n");
+            var artMenuItem = new AttributionMenuItem("Art by ", "@SeeOne");
+            codeMenuItem.Click += (s, e) => Process.Start(new ProcessStartInfo("https://otac0n.com/links") { UseShellExecute = true });
+            artMenuItem.Click += (s, e) => Process.Start(new ProcessStartInfo("https://seeone.itch.io/") { UseShellExecute = true });
+            this.boxMenu.Items.Add(codeMenuItem);
+            this.boxMenu.Items.Add(artMenuItem);
 
             AppState? gameState = null;
 
