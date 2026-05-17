@@ -364,37 +364,11 @@
             }
         }
 
-        private static Rectangle GetScreenExtents()
-        {
-            var fullExtents = Screen.AllScreens.Aggregate(
-                new
-                {
-                    Min = new Point(int.MaxValue, int.MaxValue),
-                    Max = new Point(int.MinValue, int.MinValue),
-                },
-                (e, s) => new
-                {
-                    Min = new Point(Math.Min(e.Min.X, s.Bounds.Left), Math.Min(e.Min.Y, s.Bounds.Top)),
-                    Max = new Point(Math.Max(e.Max.X, s.Bounds.Right), Math.Max(e.Max.Y, s.Bounds.Bottom)),
-                });
-            return new Rectangle(fullExtents.Min, new(Point.Subtract(fullExtents.Max, new(fullExtents.Min))));
-        }
+        private static Rectangle GetScreenExtents() =>
+            Screen.AllScreens.Select(s => s.Bounds).GetBounds();
 
-        private static Rectangle GetGameStateExtents(AppState gameState)
-        {
-            var fullExtents = gameState.Placements.Concat(gameState.Held).Select(e => Renderer.GetBounds(gameState, e)).Concat(Renderer.GetBoxBounds(gameState) is Rectangle rect ? [rect] : []).Aggregate(
-                new
-                {
-                    Min = new Point(int.MaxValue, int.MaxValue),
-                    Max = new Point(int.MinValue, int.MinValue),
-                },
-                (e, b) => new
-                {
-                    Min = new Point(Math.Min(e.Min.X, b.Left), Math.Min(e.Min.Y, b.Top)),
-                    Max = new Point(Math.Max(e.Max.X, b.Right), Math.Max(e.Max.Y, b.Bottom)),
-                });
-            return new Rectangle(fullExtents.Min, new(Point.Subtract(fullExtents.Max, new(fullExtents.Min))));
-        }
+        private static Rectangle GetGameStateExtents(AppState gameState) =>
+            gameState.Placements.Concat(gameState.Held).Select(e => Renderer.GetBounds(gameState, e)).Concat(Renderer.GetBoxBounds(gameState) is Rectangle rect ? [rect] : []).GetBounds();
 
         private void Form_Paint(object sender, PaintEventArgs e)
         {
