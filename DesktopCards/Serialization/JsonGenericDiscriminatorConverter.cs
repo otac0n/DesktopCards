@@ -1,4 +1,4 @@
-﻿namespace DesktopCards.Model.Serialization
+﻿namespace DesktopCards.Serialization
 {
     using System;
     using System.Collections.Generic;

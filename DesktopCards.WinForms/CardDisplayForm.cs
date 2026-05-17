@@ -9,7 +9,7 @@
     using System.Text.Json;
     using System.Windows.Forms;
     using DesktopCards.Model;
-    using DesktopCards.Model.Serialization;
+    using DesktopCards.Serialization;
     using Microsoft.Win32;
 
     public partial class CardDisplayForm : ChromaKeyForm

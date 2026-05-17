@@ -1,6 +1,6 @@
 ﻿namespace DesktopCards.Model
 {
-    using DesktopCards.Model.Serialization;
+    using DesktopCards.Serialization;
 
     [JsonGenericPolymorphic(TypeDiscriminatorPropertyName = "$type")]
     [JsonGenericDerivedType(typeof(PilePlacement<>), "pile")]

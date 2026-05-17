@@ -1,4 +1,4 @@
-﻿namespace DesktopCards.Model
+﻿namespace DesktopCards
 {
     using System;
     using System.Collections.Generic;

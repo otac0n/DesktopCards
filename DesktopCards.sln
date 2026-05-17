@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.13.35931.197
+# Visual Studio Version 18
+VisualStudioVersion = 18.5.11801.241 oobstable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{B44E4CAE-9B0D-4A59-B5C0-71BE75AAACBD}"
 	ProjectSection(SolutionItems) = preProject
@@ -11,6 +11,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		SharedAssemblyProperties.props = SharedAssemblyProperties.props
 		stylecop.json = stylecop.json
 	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopCards", "DesktopCards\DesktopCards.csproj", "{AF4CAF45-04D0-E28C-18F4-D024BC94793A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopCards.Assets", "DesktopCards.Assets\DesktopCards.Assets.csproj", "{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}"
 EndProject
@@ -26,6 +28,10 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AF4CAF45-04D0-E28C-18F4-D024BC94793A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AF4CAF45-04D0-E28C-18F4-D024BC94793A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AF4CAF45-04D0-E28C-18F4-D024BC94793A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AF4CAF45-04D0-E28C-18F4-D024BC94793A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B3227A2D-179F-4497-B3B8-5BF17DF4BA11}.Release|Any CPU.ActiveCfg = Release|Any CPU
