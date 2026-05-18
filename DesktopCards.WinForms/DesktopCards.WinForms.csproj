@@ -6,12 +6,14 @@
     <TargetFramework>net9.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>cards.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DesktopCards.Assets\DesktopCards.Assets.csproj" />
     <ProjectReference Include="..\DesktopCards.Model\DesktopCards.Model.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="cards.ico" />
     <AdditionalFiles Include="..\stylecop.json" Link="stylecop.json" />
   </ItemGroup>
   <Import Project="PublishApp.targets" />
