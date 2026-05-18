@@ -60,7 +60,7 @@
             }
             else
             {
-                var center = Screen.PrimaryScreen.Bounds.Location + Screen.PrimaryScreen.Bounds.Size / 2;
+                var center = Screen.PrimaryScreen.Bounds.Center;
                 this.gameState = new()
                 {
                     BoxPosition = new(center.X - 3 * Renderer.CardSize.Width / 2, center.Y - Renderer.CardSize.Height / 2),
@@ -491,7 +491,7 @@
         private void pickUpToolStripMenuItem_Click(object sender, EventArgs e)
         {
             var screen = Screen.FromControl(this);
-            var center = screen.Bounds.Location + screen.Bounds.Size / 2;
+            var center = screen.Bounds.Center;
             this.DealNewGame((deck, origin) => Games.FiftyTwoCardPickUp(deck, center, screen.Bounds.Size / 10), state => state with { BoxPosition = new(center.X - 3 * Renderer.CardSize.Width / 2, center.Y - Renderer.CardSize.Height / 2) });
         }
 

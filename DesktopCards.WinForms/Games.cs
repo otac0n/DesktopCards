@@ -208,26 +208,27 @@
             var gapXY = cardW / 8;
             var stackY = cardH / 4;
             var stride = cardW + gapXY;
+            var offsetY = Renderer.CardSize.Height + stackY * 5;
             for (var col = 0; col < 7; col++)
             {
                 var cards = shuffled.Skip(col * 5).Take(5).ToImmutableList();
 
                 yield return new PilePlacement<Point>
                 {
-                    Point = new(origin.X + col * stride, origin.Y - (Renderer.CardSize.Height + stackY * 5)),
+                    Point = new(origin.X + col * stride, origin.Y),
                     Pile = new Stack { Cards = cards, Direction = Direction.Bottom },
                 };
             }
 
             yield return new CardPlacement<Point>
             {
-                Point = new(origin.X + stride, origin.Y),
+                Point = new(origin.X + stride, origin.Y + offsetY),
                 Card = shuffled[35],
             };
 
             yield return new PilePlacement<Point>
             {
-                Point = new(origin.X, origin.Y),
+                Point = new(origin.X, origin.Y + offsetY),
                 Pile = new Pile { Cards = [.. shuffled.Skip(36).Select(c => c with { Flipped = true })] },
             };
         }

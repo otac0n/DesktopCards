@@ -6,7 +6,6 @@
     using System.Drawing;
     using System.Drawing.Drawing2D;
     using System.Globalization;
-    using System.Linq;
     using System.Threading.Tasks;
     using DesktopCards.Assets;
     using DesktopCards.Model;
@@ -207,16 +206,14 @@
                 if (offset.Y != 0)
                 {
                     magnitude = MathF.Abs(offset.Y);
-                    relPos = offset.Y > 0
-                        ? point.Y - pile.Point.Y
-                        : pile.Point.Y + CardSize.Height - 1 - point.Y;
+                    var yDiff = point.Y - pile.Point.Y;
+                    relPos = offset.Y > 0 ? yDiff : CardSize.Height - 1 - yDiff;
                 }
                 else
                 {
                     magnitude = MathF.Abs(offset.X);
-                    relPos = offset.X > 0
-                        ? point.X - pile.Point.X
-                        : pile.Point.X + CardSize.Width - 1 - point.X;
+                    var xDiff = point.X - pile.Point.X;
+                    relPos = offset.X > 0 ? xDiff : CardSize.Width - 1 - xDiff;
                 }
 
                 var k = Math.Clamp((int)MathF.Floor(relPos / magnitude), 0, last);
@@ -325,8 +322,8 @@
         public static Size GetDragHandle(Direction direction)
         {
             TryConvertDirectionToSize(direction, out var size);
-            size.Width *= 3 * CardSize.Width / 8;
-            size.Height *= 3 * CardSize.Height / 8;
+            size.Width *= (CardSize.Width - CardSize.Height / 4) / 2;
+            size.Height *= (CardSize.Height - CardSize.Height / 4) / 2;
             return size - CardSize / 2;
         }
 

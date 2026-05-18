@@ -7,6 +7,11 @@
 
     public static class DrawingExtensions
     {
+        extension(Rectangle rect)
+        {
+            public Point Center => rect.Location + rect.Size / 2;
+        }
+
         public static Rectangle GetBounds(this IEnumerable<Rectangle> rectangles)
         {
             var (min, max) = rectangles.Aggregate(
