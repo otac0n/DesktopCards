@@ -50,6 +50,7 @@
             this.blueplainToolStripMenuItem = new ToolStripMenuItem();
             this.redToolStripMenuItem = new ToolStripMenuItem();
             this.redPlainToolStripMenuItem = new ToolStripMenuItem();
+            this.trayIcon = new NotifyIcon(this.components);
             this.boxMenu.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -177,6 +178,12 @@
             this.redPlainToolStripMenuItem.Text = "Red (plain)";
             this.redPlainToolStripMenuItem.Click += this.redPlainToolStripMenuItem_Click;
             // 
+            // trayIcon
+            // 
+            this.trayIcon.ContextMenuStrip = this.boxMenu;
+            this.trayIcon.Text = "Cards";
+            this.trayIcon.Visible = true;
+            // 
             // CardDisplayForm
             // 
             this.AutoScaleDimensions = new SizeF(10F, 25F);
@@ -209,5 +216,6 @@
         private ToolStripMenuItem blueplainToolStripMenuItem;
         private ToolStripMenuItem redToolStripMenuItem;
         private ToolStripMenuItem redPlainToolStripMenuItem;
+        private NotifyIcon trayIcon;
     }
 }

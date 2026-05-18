@@ -39,6 +39,7 @@
             artMenuItem.Click += (s, e) => Process.Start(new ProcessStartInfo("https://seeone.itch.io/") { UseShellExecute = true });
             this.boxMenu.Items.Add(codeMenuItem);
             this.boxMenu.Items.Add(artMenuItem);
+            this.trayIcon.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
             AppState? gameState = null;
 
